@@ -767,13 +767,29 @@
     let currentIndex = 0;
     let isAnimating = false;
 
-    // Открытие ссылки через Telegram WebApp SDK
+    // Открытие ссылки напрямую в Telegram (без браузера на iPhone)
     function openProfileLink(url) {
       if (!url) return;
-      if (tg && typeof tg.openLink === "function") {
-        tg.openLink(url);
+      let cleanUrl = url.trim();
+
+      if (cleanUrl.startsWith("@")) {
+        cleanUrl = "https://t.me/" + cleanUrl.slice(1);
+      } else if (cleanUrl.startsWith("t.me/") || cleanUrl.startsWith("telegram.me/")) {
+        cleanUrl = "https://" + cleanUrl;
+      } else if (cleanUrl.startsWith("http://t.me/")) {
+        cleanUrl = cleanUrl.replace("http://", "https://");
+      }
+
+      const isTgLink =
+        cleanUrl.startsWith("https://t.me/") ||
+        cleanUrl.startsWith("https://telegram.me/");
+
+      if (tg && isTgLink && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(cleanUrl);
+      } else if (tg && typeof tg.openLink === "function") {
+        tg.openLink(cleanUrl);
       } else {
-        window.open(url, "_blank");
+        window.open(cleanUrl, "_blank");
       }
     }
 
@@ -908,7 +924,7 @@
       });
     }
 
-    // Очистка истории (с подтверждением)
+    // Очистка истории
     btnClearHistory.addEventListener("click", () => {
       if (likesHistory.length === 0) return;
       likesHistory = [];
