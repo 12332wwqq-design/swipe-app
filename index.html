@@ -7,6 +7,19 @@
   <!-- Подключение Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    :root {
+      --bg: #08080c;
+      --surface: rgba(24, 24, 34, 0.82);
+      --surface-solid: #14141d;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #ffffff;
+      --muted: #8e8e9e;
+      --like: #22c55e;
+      --dislike: #f43f5e;
+      --accent: #a855f7;
+      --gold: #facc15;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -18,42 +31,132 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background-color: #0f0f13;
-      color: #ffffff;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       user-select: none;
       -webkit-user-select: none;
     }
 
-    /* Основной контейнер по центру */
-    .app {
-      width: 100%;
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+    /* Фоновое мягкое свечение */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -20%;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(168, 85, 247, 0.16), transparent 42%),
+        radial-gradient(circle at 82% 72%, rgba(244, 63, 94, 0.13), transparent 45%),
+        radial-gradient(circle at 50% 45%, rgba(34, 197, 94, 0.06), transparent 50%);
+      pointer-events: none;
+      z-index: 0;
     }
 
-    /* Стопка карточек */
+    /* Основной каркас приложения */
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      gap: 12px;
+    }
+
+    /* Экраны (вкладки) */
+    .view {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      min-height: 0;
+      gap: 12px;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Верхняя панель */
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      padding: 2px 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f43f5e, #a855f7);
+      box-shadow: 0 0 12px rgba(244, 63, 94, 0.8);
+    }
+
+    .counter {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-clear {
+      background: rgba(244, 63, 94, 0.12);
+      color: #fb7185;
+      border: 1px solid rgba(244, 63, 94, 0.25);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-clear:active {
+      transform: scale(0.95);
+    }
+
+    /* ==================== РАЗДЕЛ 1: СВАЙПЫ ==================== */
+    .stage {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     .card-stack {
       position: relative;
       width: 100%;
-      max-width: 390px;
-      height: 74dvh;
-      max-height: 620px;
+      height: 100%;
+      max-height: 580px;
     }
 
-    /* Стили самой карточки */
     .card {
       position: absolute;
       inset: 0;
-      border-radius: 24px;
+      border-radius: 28px;
       overflow: hidden;
-      background: linear-gradient(145deg, #1e1e28, #14141b);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
-      touch-action: none; /* Отключаем системный скролл при свайпе */
+      background: var(--surface-solid);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+      touch-action: none;
       cursor: grab;
       will-change: transform, opacity;
       z-index: 2;
@@ -63,23 +166,23 @@
       cursor: grabbing;
     }
 
-    /* Следующая карточка под текущей (для плавного появления) */
     .card.next {
       z-index: 1;
-      transform: scale(0.94) translateY(14px);
-      opacity: 0.55;
+      transform: scale(0.93) translateY(14px);
+      opacity: 0.45;
+      filter: brightness(0.75);
       pointer-events: none;
-      transition: transform 0.3s ease, opacity 0.3s ease;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
     }
 
     .card.promoting {
       z-index: 2;
       transform: scale(1) translateY(0);
       opacity: 1;
-      transition: transform 0.3s ease, opacity 0.3s ease;
+      filter: brightness(1);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
     }
 
-    /* Фотография профиля */
     .card img {
       width: 100%;
       height: 100%;
@@ -88,105 +191,139 @@
       pointer-events: none;
     }
 
-    /* Тёмный градиент снизу, чтобы имя всегда читалось */
     .card-overlay {
       position: absolute;
       inset: 0;
       background: linear-gradient(
         to top,
-        rgba(0, 0, 0, 0.82) 0%,
-        rgba(0, 0, 0, 0.25) 32%,
-        rgba(0, 0, 0, 0) 60%
+        rgba(8, 8, 12, 0.92) 0%,
+        rgba(8, 8, 12, 0.45) 26%,
+        rgba(8, 8, 12, 0) 58%
       );
       pointer-events: none;
     }
 
-    /* Имя на карточке */
-    .card-name {
+    .card-glow {
       position: absolute;
-      bottom: 24px;
-      left: 22px;
-      right: 22px;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      border-radius: 28px;
+    }
+
+    .card-glow.like {
+      background: radial-gradient(circle at 20% 20%, rgba(34, 197, 94, 0.32), transparent 65%);
+      box-shadow: inset 0 0 0 2px rgba(34, 197, 94, 0.65);
+    }
+
+    .card-glow.dislike {
+      background: radial-gradient(circle at 80% 20%, rgba(244, 63, 94, 0.32), transparent 65%);
+      box-shadow: inset 0 0 0 2px rgba(244, 63, 94, 0.65);
+    }
+
+    .card-info {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       pointer-events: none;
     }
 
-    /* Индикаторы LIKE / DISLIKE */
+    .card-name {
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.4px;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.75);
+      word-break: break-word;
+    }
+
+    .card-hint {
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.72);
+    }
+
     .badge {
       position: absolute;
-      top: 32px;
-      padding: 6px 14px;
-      border-radius: 12px;
-      font-size: 24px;
+      top: 26px;
+      padding: 7px 14px;
+      border-radius: 14px;
+      font-size: 20px;
       font-weight: 800;
       letter-spacing: 2px;
       text-transform: uppercase;
-      border: 3.5px solid;
+      border: 2.5px solid;
       opacity: 0;
       pointer-events: none;
-      background: rgba(0, 0, 0, 0.25);
-      backdrop-filter: blur(4px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
     }
 
     .badge-like {
-      left: 22px;
-      color: #22c55e;
-      border-color: #22c55e;
-      transform: rotate(-14deg);
+      left: 20px;
+      color: #4ade80;
+      border-color: #4ade80;
+      background: rgba(34, 197, 94, 0.16);
+      transform: rotate(-12deg);
     }
 
     .badge-dislike {
-      right: 22px;
-      color: #ef4444;
-      border-color: #ef4444;
-      transform: rotate(14deg);
+      right: 20px;
+      color: #fb7185;
+      border-color: #fb7185;
+      background: rgba(244, 63, 94, 0.16);
+      transform: rotate(12deg);
     }
 
-    /* Кнопки управления под карточкой */
+    /* Кнопки лайк/дизлайк */
     .controls {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 28px;
-      margin-top: 22px;
-      z-index: 5;
+      gap: 24px;
+      flex-shrink: 0;
     }
 
     .btn {
-      width: 64px;
-      height: 64px;
+      width: 60px;
+      height: 60px;
       border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: #1b1b24;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-      transition: transform 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
     }
 
     .btn:active {
-      transform: scale(0.9);
+      transform: scale(0.88);
     }
 
     .btn-dislike {
-      color: #ef4444;
+      color: var(--dislike);
+      box-shadow: 0 8px 24px rgba(244, 63, 94, 0.16);
     }
 
     .btn-like {
-      color: #22c55e;
+      color: var(--like);
+      box-shadow: 0 8px 24px rgba(34, 197, 94, 0.18);
     }
 
     .btn svg {
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2.5;
+      stroke-width: 2.6;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -199,8 +336,11 @@
       justify-content: center;
       text-align: center;
       height: 100%;
-      padding: 24px;
-      color: #a1a1aa;
+      padding: 28px;
+      border-radius: 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
     }
 
     .empty-state.visible {
@@ -208,15 +348,240 @@
     }
 
     .empty-icon {
-      font-size: 48px;
-      margin-bottom: 14px;
-      opacity: 0.85;
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: rgba(168, 85, 247, 0.14);
+      border: 1px solid rgba(168, 85, 247, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      margin-bottom: 16px;
     }
 
     .empty-title {
-      font-size: 22px;
+      font-size: 21px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .empty-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .btn-restart {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 22px;
+      font-size: 14px;
       font-weight: 600;
       color: #ffffff;
+      background: linear-gradient(135deg, #a855f7, #ec4899);
+      box-shadow: 0 10px 24px rgba(168, 85, 247, 0.32);
+      cursor: pointer;
+    }
+
+    .btn-restart:active {
+      transform: scale(0.95);
+    }
+
+    /* ==================== РАЗДЕЛЫ 2 И 3: СПИСКИ ==================== */
+    .scroll-list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 6px;
+      scrollbar-width: none;
+    }
+
+    .scroll-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .list-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+    }
+
+    .list-card:active {
+      transform: scale(0.98);
+      border-color: rgba(168, 85, 247, 0.5);
+    }
+
+    .list-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .list-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .list-name {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .list-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .list-pill {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(34, 197, 94, 0.14);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.28);
+    }
+
+    /* Места в топе */
+    .rank-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 800;
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+    }
+
+    .rank-1 {
+      background: rgba(250, 204, 21, 0.18);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+    }
+
+    .rank-2 {
+      background: rgba(203, 213, 225, 0.18);
+      color: #e2e8f0;
+      border: 1px solid rgba(203, 213, 225, 0.35);
+    }
+
+    .rank-3 {
+      background: rgba(251, 146, 60, 0.18);
+      color: #fdba74;
+      border: 1px solid rgba(251, 146, 60, 0.35);
+    }
+
+    .empty-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      gap: 8px;
+      padding: 24px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    /* ==================== НИЖНЯЯ НАВИГАЦИЯ ==================== */
+    .bottom-nav {
+      width: 100%;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 6px;
+      border-radius: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .nav-btn {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: 16px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--like);
+      color: #052e16;
+      font-size: 10px;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-badge.visible {
+      display: flex;
     }
 
     .hidden {
@@ -226,28 +591,96 @@
 </head>
 <body>
   <div class="app">
-    <div class="card-stack" id="cardStack">
-      <!-- Экран, когда анкеты закончились -->
-      <div class="empty-state" id="emptyState">
-        <div class="empty-icon">✨</div>
-        <div class="empty-title">Больше нет анкет</div>
+    <!-- ==================== ЭКРАН 1: АНКЕТЫ ==================== -->
+    <section class="view active" id="viewSwipe">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span>Анкеты</span>
+        </div>
+        <div class="counter" id="counter">1 / 4</div>
       </div>
-    </div>
 
-    <!-- Кнопки дублируют свайп влево/вправо -->
-    <div class="controls" id="controls">
-      <button class="btn btn-dislike" id="btnDislike" aria-label="Дизлайк">
+      <div class="stage">
+        <div class="card-stack" id="cardStack">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon">✨</div>
+            <div class="empty-title">Больше нет анкет</div>
+            <div class="empty-subtitle">Вы просмотрели все профили</div>
+            <button class="btn-restart" id="btnRestart">Перемешать заново</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls" id="controls">
+        <button class="btn btn-dislike" id="btnDislike" aria-label="Дизлайк">
+          <svg viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+        <button class="btn btn-like" id="btnLike" aria-label="Лайк">
+          <svg viewBox="0 0 24 24" style="fill: currentColor; stroke: none;">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== ЭКРАН 2: ИСТОРИЯ ЛАЙКОВ ==================== -->
+    <section class="view" id="viewLikes">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-dot" style="background: var(--like); box-shadow: 0 0 12px rgba(34,197,94,0.8);"></span>
+          <span>История лайков</span>
+        </div>
+        <button class="btn-clear" id="btnClearHistory">Очистить</button>
+      </div>
+      <div class="scroll-list" id="likesList"></div>
+    </section>
+
+    <!-- ==================== ЭКРАН 3: ТОП ПО ЛАЙКАМ ==================== -->
+    <section class="view" id="viewTop">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-dot" style="background: var(--gold); box-shadow: 0 0 12px rgba(250,204,21,0.8);"></span>
+          <span>Топ по лайкам</span>
+        </div>
+        <div class="counter" id="totalLikesCounter">Всего: 0</div>
+      </div>
+      <div class="scroll-list" id="topList"></div>
+    </section>
+
+    <!-- ==================== НИЖНЯЯ НАВИГАЦИЯ ==================== -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="viewSwipe">
         <svg viewBox="0 0 24 24">
-          <line x1="18" y1="6" x2="6" y2="18"></line>
-          <line x1="6" y1="6" x2="18" y2="18"></line>
+          <rect x="4" y="4" width="16" height="16" rx="4"></rect>
+          <path d="M9 12h6"></path>
         </svg>
+        <span>Анкеты</span>
       </button>
-      <button class="btn btn-like" id="btnLike" aria-label="Лайк">
-        <svg viewBox="0 0 24 24" style="fill: currentColor; stroke: none;">
-          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+
+      <button class="nav-btn" data-tab="viewLikes">
+        <svg viewBox="0 0 24 24">
+          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
         </svg>
+        <span>Лайки</span>
+        <span class="nav-badge" id="navLikesBadge">0</span>
       </button>
-    </div>
+
+      <button class="nav-btn" data-tab="viewTop">
+        <svg viewBox="0 0 24 24">
+          <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+          <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+          <path d="M4 22h16"></path>
+          <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+          <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+          <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        </svg>
+        <span>Топ</span>
+      </button>
+    </nav>
   </div>
 
   <script>
@@ -259,10 +692,8 @@
       tg.ready();
       tg.expand();
 
-      // Красим шапку и фон Telegram в цвет тёмной темы (если поддерживается версией клиента)
-      if (tg.setHeaderColor) tg.setHeaderColor("#0f0f13");
-      if (tg.setBackgroundColor) tg.setBackgroundColor("#0f0f13");
-      // Отключаем случайное закрытие Mini App свайпом вниз
+      if (tg.setHeaderColor) tg.setHeaderColor("#08080c");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#08080c");
       if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
     }
 
@@ -270,25 +701,233 @@
     // 2. Список анкет (редактируйте здесь)
     // ==========================================
     const profiles = [
-      { name: "9bitez | ashleyscarr", photo: "images/1.jpg", link: "https://t.me/qqqqq1i281" },
-      { name: "не ебу", photo: "images/2.jpg", link: "https://t.me/qqqqq1i281" },
-      { name: "не ебу2", photo: "images/3.jpg", link: "https://t.me/qqqqq1i281" },
-      { name: "prettylyriqq", photo: "images/4.jpg", link: "https://t.me/qqqqq1i281" }
+      { id: "1", name: "9bitez | ashleyscarr", photo: "images/1.jpg", link: "https://t.me/qqqqq1i281" },
+      { id: "2", name: "не ебу", photo: "images/2.jpg", link: "https://t.me/qqqqq1i281" },
+      { id: "3", name: "не ебу2", photo: "images/3.jpg", link: "https://t.me/qqqqq1i281" },
+      { id: "4", name: "prettylyriqq", photo: "images/4.jpg", link: "https://t.me/qqqqq1i281" }
     ];
 
     // ==========================================
-    // 3. Состояние и DOM-элементы
+    // 3. Сохранение и загрузка данных (localStorage)
+    // ==========================================
+    const STORAGE_HISTORY_KEY = "tma_likes_history_v1";
+    const STORAGE_COUNTS_KEY = "tma_likes_counts_v1";
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // Игнорируем ошибку, если хранилище недоступно
+      }
+    }
+
+    // История лайков: [{ id, name, photo, link, time }]
+    let likesHistory = loadJSON(STORAGE_HISTORY_KEY, []);
+    // Счётчик лайков по id анкеты: { "1": 3, "2": 1 }
+    let likesCounts = loadJSON(STORAGE_COUNTS_KEY, {});
+
+    // Перемешивание массива (алгоритм Фишера — Йетса)
+    function shuffleArray(list) {
+      const copy = [...list];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // ==========================================
+    // 4. DOM-элементы и состояние
     // ==========================================
     const cardStack = document.getElementById("cardStack");
     const emptyState = document.getElementById("emptyState");
     const controls = document.getElementById("controls");
+    const counter = document.getElementById("counter");
     const btnDislike = document.getElementById("btnDislike");
     const btnLike = document.getElementById("btnLike");
+    const btnRestart = document.getElementById("btnRestart");
+    const btnClearHistory = document.getElementById("btnClearHistory");
+    const likesList = document.getElementById("likesList");
+    const topList = document.getElementById("topList");
+    const totalLikesCounter = document.getElementById("totalLikesCounter");
+    const navLikesBadge = document.getElementById("navLikesBadge");
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const views = document.querySelectorAll(".view");
 
+    let deck = shuffleArray(profiles);
     let currentIndex = 0;
     let isAnimating = false;
 
-    // Создаёт DOM-элемент карточки по объекту профиля
+    // Открытие ссылки через Telegram WebApp SDK
+    function openProfileLink(url) {
+      if (!url) return;
+      if (tg && typeof tg.openLink === "function") {
+        tg.openLink(url);
+      } else {
+        window.open(url, "_blank");
+      }
+    }
+
+    // Форматирование времени лайка
+    function formatTime(timestamp) {
+      const date = new Date(timestamp);
+      return date.toLocaleString("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    // Переключение вкладок
+    function switchTab(tabId) {
+      views.forEach((v) => v.classList.toggle("active", v.id === tabId));
+      navButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
+
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.selectionChanged();
+      }
+
+      if (tabId === "viewLikes") renderLikesTab();
+      if (tabId === "viewTop") renderTopTab();
+    }
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // Обновление бейджа с количеством лайков на нижней кнопке
+    function updateLikesBadge() {
+      const count = likesHistory.length;
+      navLikesBadge.textContent = count > 99 ? "99+" : String(count);
+      navLikesBadge.classList.toggle("visible", count > 0);
+    }
+
+    // Запись лайка в историю и счётчик + сохранение
+    function recordLike(profile) {
+      const key = profile.id || profile.name;
+      likesCounts[key] = (likesCounts[key] || 0) + 1;
+
+      likesHistory.unshift({
+        id: key,
+        name: profile.name,
+        photo: profile.photo,
+        link: profile.link,
+        time: Date.now()
+      });
+
+      saveJSON(STORAGE_COUNTS_KEY, likesCounts);
+      saveJSON(STORAGE_HISTORY_KEY, likesHistory);
+      updateLikesBadge();
+    }
+
+    // ==========================================
+    // 5. Отрисовка раздела «История лайков»
+    // ==========================================
+    function renderLikesTab() {
+      likesList.innerHTML = "";
+
+      if (likesHistory.length === 0) {
+        likesList.innerHTML = `
+          <div class="empty-list">
+            <div style="font-size: 32px;">💚</div>
+            <div>История лайков пока пуста</div>
+            <div style="font-size: 12px;">Свайпайте анкеты вправо — они сохранятся здесь</div>
+          </div>
+        `;
+        return;
+      }
+
+      likesHistory.forEach((item) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "list-card";
+
+        card.innerHTML = `
+          <img class="list-avatar" src="${item.photo}" alt="${item.name}" />
+          <div class="list-meta">
+            <div class="list-name">${item.name}</div>
+            <div class="list-sub">Лайк: ${formatTime(item.time)}</div>
+          </div>
+          <div class="list-pill">Открыть</div>
+        `;
+
+        card.addEventListener("click", () => openProfileLink(item.link));
+        likesList.appendChild(card);
+      });
+    }
+
+    // ==========================================
+    // 6. Отрисовка раздела «Топ по лайкам»
+    // ==========================================
+    function renderTopTab() {
+      topList.innerHTML = "";
+
+      // Считаем общее число лайков
+      const totalLikes = Object.values(likesCounts).reduce((sum, n) => sum + n, 0);
+      totalLikesCounter.textContent = `Всего: ${totalLikes}`;
+
+      // Сортируем все анкеты по убыванию количества лайков
+      const ranked = profiles
+        .map((p) => {
+          const key = p.id || p.name;
+          return { ...p, likes: likesCounts[key] || 0 };
+        })
+        .sort((a, b) => b.likes - a.likes);
+
+      ranked.forEach((item, index) => {
+        const place = index + 1;
+        const rankClass = place <= 3 ? `rank-${place}` : "";
+        const placeLabel = place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : place;
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "list-card";
+
+        card.innerHTML = `
+          <div class="rank-badge ${rankClass}">${placeLabel}</div>
+          <img class="list-avatar" src="${item.photo}" alt="${item.name}" />
+          <div class="list-meta">
+            <div class="list-name">${item.name}</div>
+            <div class="list-sub">Нажмите, чтобы открыть профиль</div>
+          </div>
+          <div class="list-pill">♥ ${item.likes}</div>
+        `;
+
+        card.addEventListener("click", () => openProfileLink(item.link));
+        topList.appendChild(card);
+      });
+    }
+
+    // Очистка истории (с подтверждением)
+    btnClearHistory.addEventListener("click", () => {
+      if (likesHistory.length === 0) return;
+      likesHistory = [];
+      saveJSON(STORAGE_HISTORY_KEY, likesHistory);
+      updateLikesBadge();
+      renderLikesTab();
+    });
+
+    // ==========================================
+    // 7. Логика свайпов
+    // ==========================================
+    function updateCounter() {
+      if (currentIndex >= deck.length) {
+        counter.textContent = `${deck.length} / ${deck.length}`;
+      } else {
+        counter.textContent = `${currentIndex + 1} / ${deck.length}`;
+      }
+    }
+
     function createCardElement(profile, isNext = false) {
       const card = document.createElement("div");
       card.className = isNext ? "card next" : "card";
@@ -296,20 +935,24 @@
       card.innerHTML = `
         <img src="${profile.photo}" alt="${profile.name}" draggable="false" />
         <div class="card-overlay"></div>
+        <div class="card-glow like"></div>
+        <div class="card-glow dislike"></div>
         <div class="badge badge-like">LIKE</div>
-        <div class="badge badge-dislike">DISLIKE</div>
-        <div class="card-name">${profile.name}</div>
+        <div class="badge badge-dislike">NOPE</div>
+        <div class="card-info">
+          <div class="card-name">${profile.name}</div>
+          <div class="card-hint">Свайп вправо — открыть профиль</div>
+        </div>
       `;
 
       return card;
     }
 
-    // Отрисовывает текущую и (если есть) следующую карточку под ней
     function renderCards() {
-      // Удаляем старые карточки, оставляя блок emptyState
       cardStack.querySelectorAll(".card").forEach((el) => el.remove());
+      updateCounter();
 
-      if (currentIndex >= profiles.length) {
+      if (currentIndex >= deck.length) {
         emptyState.classList.add("visible");
         controls.classList.add("hidden");
         return;
@@ -318,36 +961,22 @@
       emptyState.classList.remove("visible");
       controls.classList.remove("hidden");
 
-      // Сначала кладём следующую карточку на задний план
-      if (currentIndex + 1 < profiles.length) {
-        const nextCard = createCardElement(profiles[currentIndex + 1], true);
-        cardStack.appendChild(nextCard);
+      if (currentIndex + 1 < deck.length) {
+        cardStack.appendChild(createCardElement(deck[currentIndex + 1], true));
       }
 
-      // Поверх неё кладём активную карточку
-      const activeCard = createCardElement(profiles[currentIndex], false);
+      const activeCard = createCardElement(deck[currentIndex], false);
       cardStack.appendChild(activeCard);
-
       attachSwipeHandlers(activeCard);
     }
 
-    // Открывает ссылку через Telegram WebApp SDK (с запасным вариантом для обычного браузера)
-    function openProfileLink(url) {
-      if (tg && typeof tg.openLink === "function") {
-        tg.openLink(url);
-      } else {
-        window.open(url, "_blank");
-      }
-    }
-
-    // Запускает анимацию улёта карточки и переход к следующей
     function swipeCard(direction, startDy = 0) {
-      if (isAnimating || currentIndex >= profiles.length) return;
+      if (isAnimating || currentIndex >= deck.length) return;
       isAnimating = true;
 
       const activeCard = cardStack.querySelector(".card:not(.next)");
       const nextCard = cardStack.querySelector(".card.next");
-      const currentProfile = profiles[currentIndex];
+      const currentProfile = deck[currentIndex];
 
       if (!activeCard) {
         isAnimating = false;
@@ -356,37 +985,36 @@
 
       const likeBadge = activeCard.querySelector(".badge-like");
       const dislikeBadge = activeCard.querySelector(".badge-dislike");
+      const glowLike = activeCard.querySelector(".card-glow.like");
+      const glowDislike = activeCard.querySelector(".card-glow.dislike");
 
       const isRight = direction === "right";
       const flyX = (isRight ? 1 : -1) * (window.innerWidth * 1.35);
-      const flyRotate = isRight ? 28 : -28;
+      const flyRotate = isRight ? 26 : -26;
 
-      // Показываем нужный индикатор
       likeBadge.style.opacity = isRight ? 1 : 0;
       dislikeBadge.style.opacity = isRight ? 0 : 1;
+      glowLike.style.opacity = isRight ? 1 : 0;
+      glowDislike.style.opacity = isRight ? 0 : 1;
 
-      // Лёгкая вибрация в Telegram при свайпе
       if (tg && tg.HapticFeedback) {
-        tg.HapticFeedback.impactOccurred("light");
+        tg.HapticFeedback.impactOccurred(isRight ? "medium" : "light");
       }
 
-      // Плавная анимация улёта
-      activeCard.style.transition = "transform 0.35s ease-out, opacity 0.35s ease-out";
-      activeCard.style.transform = `translate3d(${flyX}px, ${startDy + 40}px, 0) rotate(${flyRotate}deg)`;
+      activeCard.style.transition = "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease-out";
+      activeCard.style.transform = `translate3d(${flyX}px, ${startDy + 36}px, 0) rotate(${flyRotate}deg)`;
       activeCard.style.opacity = "0";
 
-      // Плавно выдвигаем следующую карточку на передний план
       if (nextCard) {
         nextCard.classList.remove("next");
         nextCard.classList.add("promoting");
       }
 
-      // При свайпе вправо открываем ссылку сразу в контексте действия пользователя
-      if (isRight && currentProfile.link) {
+      if (isRight) {
+        recordLike(currentProfile);
         openProfileLink(currentProfile.link);
       }
 
-      // После завершения анимации переключаем индекс и перерисовываем стопку
       setTimeout(() => {
         currentIndex += 1;
         isAnimating = false;
@@ -394,12 +1022,11 @@
       }, 340);
     }
 
-    // ==========================================
-    // 4. Логика перетаскивания (мышь + тач через Pointer Events)
-    // ==========================================
     function attachSwipeHandlers(card) {
       const likeBadge = card.querySelector(".badge-like");
       const dislikeBadge = card.querySelector(".badge-dislike");
+      const glowLike = card.querySelector(".card-glow.like");
+      const glowDislike = card.querySelector(".card-glow.dislike");
 
       let isDragging = false;
       let startX = 0;
@@ -407,12 +1034,10 @@
       let currentX = 0;
       let currentY = 0;
 
-      // Порог смещения, после которого свайп засчитывается
-      const getThreshold = () => Math.min(window.innerWidth * 0.28, 110);
+      const getThreshold = () => Math.min(window.innerWidth * 0.27, 105);
 
       card.addEventListener("pointerdown", (e) => {
         if (isAnimating) return;
-        // Игнорируем правую кнопку мыши
         if (e.pointerType === "mouse" && e.button !== 0) return;
 
         isDragging = true;
@@ -431,18 +1056,20 @@
         currentX = e.clientX - startX;
         currentY = e.clientY - startY;
 
-        // Поворот пропорционален смещению по X
-        const rotate = currentX * 0.06;
+        const rotate = currentX * 0.055;
         card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${rotate}deg)`;
 
-        // Плавное проявление индикаторов LIKE / DISLIKE
         const progress = Math.min(Math.abs(currentX) / getThreshold(), 1);
         if (currentX > 0) {
           likeBadge.style.opacity = progress;
+          glowLike.style.opacity = progress * 0.85;
           dislikeBadge.style.opacity = 0;
+          glowDislike.style.opacity = 0;
         } else {
           dislikeBadge.style.opacity = progress;
+          glowDislike.style.opacity = progress * 0.85;
           likeBadge.style.opacity = 0;
+          glowLike.style.opacity = 0;
         }
       });
 
@@ -457,17 +1084,18 @@
         } else if (currentX < -threshold) {
           swipeCard("left", currentY);
         } else {
-          // Возвращаем карточку обратно в центр с пружинистой анимацией
-          card.style.transition = "transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+          card.style.transition = "transform 0.34s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
           card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
-          likeBadge.style.transition = "opacity 0.2s ease";
-          dislikeBadge.style.transition = "opacity 0.2s ease";
-          likeBadge.style.opacity = 0;
-          dislikeBadge.style.opacity = 0;
+
+          [likeBadge, dislikeBadge, glowLike, glowDislike].forEach((el) => {
+            el.style.transition = "opacity 0.2s ease";
+            el.style.opacity = 0;
+          });
 
           setTimeout(() => {
-            likeBadge.style.transition = "";
-            dislikeBadge.style.transition = "";
+            [likeBadge, dislikeBadge, glowLike, glowDislike].forEach((el) => {
+              el.style.transition = "";
+            });
           }, 200);
         }
       };
@@ -476,11 +1104,17 @@
       card.addEventListener("pointercancel", endDrag);
     }
 
-    // Обработчики кнопок внизу
     btnDislike.addEventListener("click", () => swipeCard("left"));
     btnLike.addEventListener("click", () => swipeCard("right"));
 
+    btnRestart.addEventListener("click", () => {
+      deck = shuffleArray(profiles);
+      currentIndex = 0;
+      renderCards();
+    });
+
     // Первый запуск
+    updateLikesBadge();
     renderCards();
   </script>
 </body>
