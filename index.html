@@ -86,6 +86,13 @@
       justify-content: space-between;
       flex-shrink: 0;
       padding: 2px 4px;
+      gap: 8px;
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
     .brand {
@@ -114,6 +121,41 @@
       padding: 5px 10px;
       border-radius: 999px;
       backdrop-filter: blur(10px);
+    }
+
+    /* Кнопка звука в шапке */
+    .btn-sound {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-sound:active {
+      transform: scale(0.9);
+    }
+
+    .btn-sound.muted {
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .btn-sound svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .btn-clear {
@@ -388,7 +430,170 @@
       transform: scale(0.95);
     }
 
-    /* ==================== РАЗДЕЛЫ 2 И 3: СПИСКИ ==================== */
+    /* ==================== РАЗДЕЛ: ТУРНИР (СЕТКА) ==================== */
+    .tournament-arena {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .battle-card {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 24px;
+      overflow: hidden;
+      background: var(--surface-solid);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, opacity 0.22s ease;
+    }
+
+    .battle-card:active {
+      transform: scale(0.97);
+    }
+
+    .battle-card.picked {
+      border-color: var(--like);
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.45);
+      transform: scale(1.02);
+      z-index: 2;
+    }
+
+    .battle-card.eliminated {
+      opacity: 0.35;
+      transform: scale(0.94);
+    }
+
+    .battle-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+    }
+
+    .battle-name {
+      position: absolute;
+      bottom: 14px;
+      left: 16px;
+      right: 16px;
+      font-size: 20px;
+      font-weight: 700;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+
+    .vs-badge {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #f43f5e, #a855f7);
+      border: 3px solid var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      box-shadow: 0 6px 20px rgba(244, 63, 94, 0.55);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Экран победительницы турнира */
+    .winner-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 20px;
+      border-radius: 28px;
+      background: var(--surface);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      box-shadow: 0 0 40px rgba(250, 204, 21, 0.14);
+      text-align: center;
+    }
+
+    .winner-crown {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.14);
+      border: 1px solid rgba(250, 204, 21, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+    }
+
+    .winner-photo {
+      width: 100%;
+      max-width: 240px;
+      flex: 1;
+      min-height: 160px;
+      max-height: 300px;
+      border-radius: 22px;
+      object-fit: cover;
+      border: 2px solid rgba(250, 204, 21, 0.6);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .winner-name {
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .winner-actions {
+      width: 100%;
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-write {
+      flex: 1;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #052e16;
+      background: #4ade80;
+      cursor: pointer;
+    }
+
+    .btn-write:active {
+      transform: scale(0.96);
+    }
+
+    .btn-secondary {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.96);
+    }
+
+    /* ==================== РАЗДЕЛЫ СПИСКОВ ==================== */
     .scroll-list {
       flex: 1;
       min-height: 0;
@@ -466,7 +671,6 @@
       border: 1px solid rgba(34, 197, 94, 0.28);
     }
 
-    /* Места в топе */
     .rank-badge {
       width: 30px;
       height: 30px;
@@ -515,13 +719,13 @@
       border: 1px solid var(--border);
     }
 
-    /* ==================== НИЖНЯЯ НАВИГАЦИЯ ==================== */
+    /* ==================== НИЖНЯЯ НАВИГАЦИЯ (4 ВКЛАДКИ) ==================== */
     .bottom-nav {
       width: 100%;
       flex-shrink: 0;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
       padding: 6px;
       border-radius: 20px;
       background: var(--surface);
@@ -566,7 +770,7 @@
     .nav-badge {
       position: absolute;
       top: 4px;
-      right: 16px;
+      right: 10px;
       min-width: 17px;
       height: 17px;
       padding: 0 5px;
@@ -598,7 +802,10 @@
           <span class="brand-dot"></span>
           <span>Анкеты</span>
         </div>
-        <div class="counter" id="counter">1 / 4</div>
+        <div class="topbar-right">
+          <button class="btn-sound" id="btnSound" aria-label="Включить или выключить звук" title="Звук"></button>
+          <div class="counter" id="counter">1 / 7</div>
+        </div>
       </div>
 
       <div class="stage">
@@ -627,7 +834,21 @@
       </div>
     </section>
 
-    <!-- ==================== ЭКРАН 2: ИСТОРИЯ ЛАЙКОВ ==================== -->
+    <!-- ==================== ЭКРАН 2: ТУРНИР (СЕТКА) ==================== -->
+    <section class="view" id="viewTournament">
+      <div class="topbar">
+        <div class="brand">
+          <span class="brand-dot" style="background: var(--accent); box-shadow: 0 0 12px rgba(168,85,247,0.85);"></span>
+          <span>Турнир</span>
+        </div>
+        <div class="topbar-right">
+          <div class="counter" id="tournamentStage">Полуфинал • 1/2</div>
+        </div>
+      </div>
+      <div class="tournament-arena" id="tournamentArena"></div>
+    </section>
+
+    <!-- ==================== ЭКРАН 3: ИСТОРИЯ ЛАЙКОВ ==================== -->
     <section class="view" id="viewLikes">
       <div class="topbar">
         <div class="brand">
@@ -639,7 +860,7 @@
       <div class="scroll-list" id="likesList"></div>
     </section>
 
-    <!-- ==================== ЭКРАН 3: ТОП ПО ЛАЙКАМ ==================== -->
+    <!-- ==================== ЭКРАН 4: ТОП ПО ЛАЙКАМ ==================== -->
     <section class="view" id="viewTop">
       <div class="topbar">
         <div class="brand">
@@ -659,6 +880,13 @@
           <path d="M9 12h6"></path>
         </svg>
         <span>Анкеты</span>
+      </button>
+
+      <button class="nav-btn" data-tab="viewTournament">
+        <svg viewBox="0 0 24 24">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+        </svg>
+        <span>Турнир</span>
       </button>
 
       <button class="nav-btn" data-tab="viewLikes">
@@ -715,6 +943,7 @@
     // ==========================================
     const STORAGE_HISTORY_KEY = "tma_likes_history_v1";
     const STORAGE_COUNTS_KEY = "tma_likes_counts_v1";
+    const STORAGE_SOUND_KEY = "tma_sound_enabled_v1";
 
     function loadJSON(key, fallback) {
       try {
@@ -728,15 +957,159 @@
     function saveJSON(key, value) {
       try {
         localStorage.setItem(key, JSON.stringify(value));
-      } catch (e) {
-        // Игнорируем ошибку, если хранилище недоступно
-      }
+      } catch (e) {}
     }
 
-    // История лайков: [{ id, name, photo, link, time }]
     let likesHistory = loadJSON(STORAGE_HISTORY_KEY, []);
-    // Счётчик лайков по id анкеты: { "1": 3, "2": 1 }
     let likesCounts = loadJSON(STORAGE_COUNTS_KEY, {});
+    let soundEnabled = loadJSON(STORAGE_SOUND_KEY, true);
+
+    // ==========================================
+    // 4. Синтезированные звуки (Web Audio API)
+    // ==========================================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    // Лёгкий приятный щелчок (кнопки, вкладки, выбор)
+    function playClickSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.045);
+
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    }
+
+    // Звук «свиста» при улёте карточки (лайк — выше и мягче, дизлайк — ниже)
+    function playSwipeSound(isRight) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+
+      // 1) Мягкий воздушный «свист» из фильтрованного шума
+      const duration = 0.16;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(isRight ? 500 : 900, now);
+      filter.frequency.exponentialRampToValueAtTime(isRight ? 1800 : 280, now + duration);
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.14, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+
+      // 2) Короткий тональный акцент
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(isRight ? 420 : 260, now);
+      osc.frequency.exponentialRampToValueAtTime(isRight ? 740 : 140, now + 0.11);
+
+      oscGain.gain.setValueAtTime(0.09, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+      osc.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.13);
+    }
+
+    // Победный аккорд в финале турнира
+    function playWinSound() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 - E5 - G5 - C6
+
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + i * 0.065;
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.09, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    }
+
+    // Кнопка вкл/выкл звука в шапке
+    const btnSound = document.getElementById("btnSound");
+    const ICON_SOUND_ON = `
+      <svg viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+    `;
+    const ICON_SOUND_OFF = `
+      <svg viewBox="0 0 24 24">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    `;
+
+    function updateSoundButton() {
+      btnSound.innerHTML = soundEnabled ? ICON_SOUND_ON : ICON_SOUND_OFF;
+      btnSound.classList.toggle("muted", !soundEnabled);
+    }
+
+    btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      saveJSON(STORAGE_SOUND_KEY, soundEnabled);
+      updateSoundButton();
+      if (soundEnabled) playClickSound();
+    });
 
     // Перемешивание массива (алгоритм Фишера — Йетса)
     function shuffleArray(list) {
@@ -749,7 +1122,7 @@
     }
 
     // ==========================================
-    // 4. DOM-элементы и состояние
+    // 5. DOM-элементы и состояние
     // ==========================================
     const cardStack = document.getElementById("cardStack");
     const emptyState = document.getElementById("emptyState");
@@ -765,6 +1138,8 @@
     const navLikesBadge = document.getElementById("navLikesBadge");
     const navButtons = document.querySelectorAll(".nav-btn");
     const views = document.querySelectorAll(".view");
+    const tournamentArena = document.getElementById("tournamentArena");
+    const tournamentStage = document.getElementById("tournamentStage");
 
     let deck = shuffleArray(profiles);
     let currentIndex = 0;
@@ -796,7 +1171,6 @@
       }
     }
 
-    // Форматирование времени лайка
     function formatTime(timestamp) {
       const date = new Date(timestamp);
       return date.toLocaleString("ru-RU", {
@@ -812,10 +1186,14 @@
       views.forEach((v) => v.classList.toggle("active", v.id === tabId));
       navButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
 
+      playClickSound();
       if (tg && tg.HapticFeedback) {
         tg.HapticFeedback.selectionChanged();
       }
 
+      if (tabId === "viewTournament" && !tournamentState.active) {
+        startTournament();
+      }
       if (tabId === "viewLikes") renderLikesTab();
       if (tabId === "viewTop") renderTopTab();
     }
@@ -824,14 +1202,12 @@
       btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
 
-    // Обновление бейджа с количеством лайков на нижней кнопке
     function updateLikesBadge() {
       const count = likesHistory.length;
       navLikesBadge.textContent = count > 99 ? "99+" : String(count);
       navLikesBadge.classList.toggle("visible", count > 0);
     }
 
-    // Запись лайка в историю и счётчик + сохранение
     function recordLike(profile) {
       const key = profile.id || profile.name;
       likesCounts[key] = (likesCounts[key] || 0) + 1;
@@ -850,7 +1226,153 @@
     }
 
     // ==========================================
-    // 5. Отрисовка раздела «История лайков»
+    // 6. Турнир на выбывание (Сетка 4 или 8 анкет)
+    // ==========================================
+    const tournamentState = {
+      active: false,
+      roundPool: [],
+      nextRound: [],
+      matchIndex: 0,
+      locked: false
+    };
+
+    function getRoundName(count) {
+      if (count === 2) return "Финал";
+      if (count === 4) return "Полуфинал";
+      if (count === 8) return "Четвертьфинал";
+      return `Раунд (${count})`;
+    }
+
+    function startTournament() {
+      if (profiles.length < 4) {
+        tournamentStage.textContent = "Недостаточно анкет";
+        tournamentArena.innerHTML = `
+          <div class="empty-list">
+            <div style="font-size: 30px;">⚡</div>
+            <div>Для турнира нужно минимум 4 анкеты</div>
+          </div>
+        `;
+        return;
+      }
+
+      // Берём 8 случайных анкет (если их >= 8), иначе 4
+      const bracketSize = profiles.length >= 8 ? 8 : 4;
+      tournamentState.active = true;
+      tournamentState.roundPool = shuffleArray(profiles).slice(0, bracketSize);
+      tournamentState.nextRound = [];
+      tournamentState.matchIndex = 0;
+      tournamentState.locked = false;
+
+      renderTournamentMatch();
+    }
+
+    function renderTournamentMatch() {
+      const pool = tournamentState.roundPool;
+
+      // Если остался 1 человек — это победительница
+      if (pool.length === 1) {
+        renderTournamentWinner(pool[0]);
+        return;
+      }
+
+      const totalMatches = pool.length / 2;
+      const currentMatch = tournamentState.matchIndex + 1;
+      const roundName = getRoundName(pool.length);
+
+      tournamentStage.textContent =
+        totalMatches === 1 ? roundName : `${roundName} • ${currentMatch}/${totalMatches}`;
+
+      const leftProfile = pool[tournamentState.matchIndex * 2];
+      const rightProfile = pool[tournamentState.matchIndex * 2 + 1];
+
+      tournamentArena.innerHTML = `
+        <div class="battle-card" data-side="0">
+          <img src="${leftProfile.photo}" alt="${leftProfile.name}" draggable="false" />
+          <div class="card-overlay"></div>
+          <div class="battle-name">${leftProfile.name}</div>
+        </div>
+        <div class="vs-badge">VS</div>
+        <div class="battle-card" data-side="1">
+          <img src="${rightProfile.photo}" alt="${rightProfile.name}" draggable="false" />
+          <div class="card-overlay"></div>
+          <div class="battle-name">${rightProfile.name}</div>
+        </div>
+      `;
+
+      const cards = tournamentArena.querySelectorAll(".battle-card");
+      cards.forEach((cardEl) => {
+        cardEl.addEventListener("click", () => {
+          if (tournamentState.locked) return;
+          tournamentState.locked = true;
+
+          const pickedSide = Number(cardEl.dataset.side);
+          const winner = pickedSide === 0 ? leftProfile : rightProfile;
+
+          playClickSound();
+          if (tg && tg.HapticFeedback) {
+            tg.HapticFeedback.impactOccurred("light");
+          }
+
+          cards.forEach((c) => {
+            const side = Number(c.dataset.side);
+            c.classList.add(side === pickedSide ? "picked" : "eliminated");
+          });
+
+          tournamentState.nextRound.push(winner);
+          tournamentState.matchIndex += 1;
+
+          setTimeout(() => {
+            if (tournamentState.matchIndex >= totalMatches) {
+              tournamentState.roundPool = tournamentState.nextRound;
+              tournamentState.nextRound = [];
+              tournamentState.matchIndex = 0;
+            }
+            tournamentState.locked = false;
+            renderTournamentMatch();
+          }, 300);
+        });
+      });
+    }
+
+    function renderTournamentWinner(winner) {
+      tournamentState.active = false;
+      tournamentStage.textContent = "Победительница";
+
+      playWinSound();
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred("success");
+      }
+
+      // Победительница турнира получает +1 в «Топ»
+      const key = winner.id || winner.name;
+      likesCounts[key] = (likesCounts[key] || 0) + 1;
+      saveJSON(STORAGE_COUNTS_KEY, likesCounts);
+
+      tournamentArena.innerHTML = `
+        <div class="winner-card">
+          <div class="winner-crown">🏆 Чемпионка турнира</div>
+          <img class="winner-photo" src="${winner.photo}" alt="${winner.name}" />
+          <div class="winner-name">${winner.name}</div>
+          <div class="winner-actions">
+            <button class="btn-write" id="btnWinnerWrite">Написать</button>
+            <button class="btn-secondary" id="btnWinnerAgain">Новый турнир</button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btnWinnerWrite").addEventListener("click", () => {
+        playClickSound();
+        openProfileLink(winner.link);
+      });
+
+      document.getElementById("btnWinnerAgain").addEventListener("click", () => {
+        playClickSound();
+        startTournament();
+      });
+    }
+
+    // ==========================================
+    // 7. Отрисовка раздела «История лайков»
     // ==========================================
     function renderLikesTab() {
       likesList.innerHTML = "";
@@ -880,22 +1402,23 @@
           <div class="list-pill">Открыть</div>
         `;
 
-        card.addEventListener("click", () => openProfileLink(item.link));
+        card.addEventListener("click", () => {
+          playClickSound();
+          openProfileLink(item.link);
+        });
         likesList.appendChild(card);
       });
     }
 
     // ==========================================
-    // 6. Отрисовка раздела «Топ по лайкам»
+    // 8. Отрисовка раздела «Топ по лайкам»
     // ==========================================
     function renderTopTab() {
       topList.innerHTML = "";
 
-      // Считаем общее число лайков
       const totalLikes = Object.values(likesCounts).reduce((sum, n) => sum + n, 0);
       totalLikesCounter.textContent = `Всего: ${totalLikes}`;
 
-      // Сортируем все анкеты по убыванию количества лайков
       const ranked = profiles
         .map((p) => {
           const key = p.id || p.name;
@@ -922,14 +1445,17 @@
           <div class="list-pill">♥ ${item.likes}</div>
         `;
 
-        card.addEventListener("click", () => openProfileLink(item.link));
+        card.addEventListener("click", () => {
+          playClickSound();
+          openProfileLink(item.link);
+        });
         topList.appendChild(card);
       });
     }
 
-    // Очистка истории
     btnClearHistory.addEventListener("click", () => {
       if (likesHistory.length === 0) return;
+      playClickSound();
       likesHistory = [];
       saveJSON(STORAGE_HISTORY_KEY, likesHistory);
       updateLikesBadge();
@@ -937,7 +1463,7 @@
     });
 
     // ==========================================
-    // 7. Логика свайпов
+    // 9. Логика свайпов
     // ==========================================
     function updateCounter() {
       if (currentIndex >= deck.length) {
@@ -1016,6 +1542,7 @@
       glowLike.style.opacity = isRight ? 1 : 0;
       glowDislike.style.opacity = isRight ? 0 : 1;
 
+      playSwipeSound(isRight);
       if (tg && tg.HapticFeedback) {
         tg.HapticFeedback.impactOccurred(isRight ? "medium" : "light");
       }
@@ -1127,12 +1654,14 @@
     btnLike.addEventListener("click", () => swipeCard("right"));
 
     btnRestart.addEventListener("click", () => {
+      playClickSound();
       deck = shuffleArray(profiles);
       currentIndex = 0;
       renderCards();
     });
 
     // Первый запуск
+    updateSoundButton();
     updateLikesBadge();
     renderCards();
   </script>
