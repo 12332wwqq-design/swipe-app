@@ -6,6 +6,9 @@
   <title>Swipe Mini App</title>
   <!-- Подключение Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Подключение Firebase для онлайн-топа и счётчика онлайна -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
       --bg: #08080c;
@@ -121,6 +124,35 @@
       padding: 5px 10px;
       border-radius: 999px;
       backdrop-filter: blur(10px);
+    }
+
+    /* Бейдж онлайна в шапке */
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #4ade80;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.28);
+      padding: 5px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+    }
+
+    .online-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      animation: pulseOnline 1.8s infinite;
+    }
+
+    @keyframes pulseOnline {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
     }
 
     /* Кнопка звука в шапке */
@@ -488,7 +520,6 @@
       pointer-events: none;
     }
 
-    /* Кнопка открытия профиля прямо в турнире */
     .battle-profile-btn {
       position: absolute;
       top: 12px;
@@ -827,6 +858,10 @@
           <span>Анкеты</span>
         </div>
         <div class="topbar-right">
+          <div class="online-pill" title="Сейчас в приложении">
+            <span class="online-dot"></span>
+            <span id="onlineCount">1</span>
+          </div>
           <button class="btn-sound" id="btnSound" aria-label="Включить или выключить звук" title="Звук"></button>
           <div class="counter" id="counter">1 / 8</div>
         </div>
@@ -937,6 +972,13 @@
 
   <script>
     // ==========================================
+    // 0. НАСТРОЙКА ОНЛАЙН-БАЗЫ (Firebase)
+    // Вставьте сюда ссылку из Firebase Realtime Database, например:
+    // "https://my-app-default-rtdb.europe-west1.firebasedatabase.app"
+    // ==========================================
+    const FIREBASE_DB_URL = "https://swipe-app-84cd3-default-rtdb.europe-west1.firebasedatabase.app/";
+
+    // ==========================================
     // 1. Инициализация Telegram WebApp
     // ==========================================
     const tg = window.Telegram && window.Telegram.WebApp;
@@ -964,7 +1006,7 @@
     ];
 
     // ==========================================
-    // 3. Сохранение и загрузка данных (localStorage)
+    // 3. Сохранение и загрузка данных (localStorage + Firebase)
     // ==========================================
     const STORAGE_HISTORY_KEY = "tma_likes_history_v1";
     const STORAGE_COUNTS_KEY = "tma_likes_counts_v1";
@@ -989,6 +1031,60 @@
     let likesCounts = loadJSON(STORAGE_COUNTS_KEY, {});
     let soundEnabled = loadJSON(STORAGE_SOUND_KEY, true);
 
+    // Подключение Firebase (онлайн-топ и счётчик онлайна)
+    let db = null;
+    const onlineCountEl = document.getElementById("onlineCount");
+
+    function initRealtimeDB() {
+      if (!FIREBASE_DB_URL || !window.firebase) return;
+
+      try {
+        firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+        db = firebase.database();
+
+        // 1) Счётчик онлайна в реальном времени
+        const sessionId =
+          "u_" + Math.random().toString(36).slice(2) + "_" + Date.now().toString(36);
+        const myOnlineRef = db.ref("online/" + sessionId);
+        const connectedRef = db.ref(".info/connected");
+
+        connectedRef.on("value", (snap) => {
+          if (snap.val() === true) {
+            myOnlineRef.onDisconnect().remove();
+            myOnlineRef.set(true);
+          }
+        });
+
+        db.ref("online").on("value", (snap) => {
+          const count = Math.max(snap.numChildren(), 1);
+          onlineCountEl.textContent = String(count);
+        });
+
+        // 2) Общий онлайн-топ по лайкам
+        db.ref("likes").on("value", (snap) => {
+          const data = snap.val();
+          if (data && typeof data === "object") {
+            likesCounts = data;
+            saveJSON(STORAGE_COUNTS_KEY, likesCounts);
+            if (document.getElementById("viewTop").classList.contains("active")) {
+              renderTopTab();
+            }
+          }
+        });
+      } catch (e) {
+        console.warn("Firebase init error:", e);
+      }
+    }
+
+    function incrementOnlineLike(key) {
+      likesCounts[key] = (likesCounts[key] || 0) + 1;
+      saveJSON(STORAGE_COUNTS_KEY, likesCounts);
+
+      if (db) {
+        db.ref("likes/" + key).transaction((current) => (current || 0) + 1);
+      }
+    }
+
     // ==========================================
     // 4. Синтезированные звуки (Web Audio API)
     // ==========================================
@@ -1005,7 +1101,6 @@
       return audioCtx;
     }
 
-    // Лёгкий приятный щелчок (кнопки, вкладки, выбор)
     function playClickSound() {
       if (!soundEnabled) return;
       const ctx = getAudioCtx();
@@ -1028,7 +1123,6 @@
       osc.stop(now + 0.05);
     }
 
-    // Звук «свиста» при улёте карточки (лайк — выше и мягче, дизлайк — ниже)
     function playSwipeSound(isRight) {
       if (!soundEnabled) return;
       const ctx = getAudioCtx();
@@ -1077,7 +1171,6 @@
       osc.stop(now + 0.13);
     }
 
-    // Победный аккорд в финале турнира
     function playWinSound() {
       if (!soundEnabled) return;
       const ctx = getAudioCtx();
@@ -1105,7 +1198,6 @@
       });
     }
 
-    // Кнопка вкл/выкл звука в шапке
     const btnSound = document.getElementById("btnSound");
     const ICON_SOUND_ON = `
       <svg viewBox="0 0 24 24">
@@ -1134,7 +1226,6 @@
       if (soundEnabled) playClickSound();
     });
 
-    // Перемешивание массива (алгоритм Фишера — Йетса)
     function shuffleArray(list) {
       const copy = [...list];
       for (let i = copy.length - 1; i > 0; i--) {
@@ -1168,7 +1259,6 @@
     let currentIndex = 0;
     let isAnimating = false;
 
-    // Открытие ссылки напрямую в Telegram (без браузера на iPhone)
     function openProfileLink(url) {
       if (!url) return;
       let cleanUrl = url.trim();
@@ -1204,7 +1294,6 @@
       });
     }
 
-    // Переключение вкладок
     function switchTab(tabId) {
       views.forEach((v) => v.classList.toggle("active", v.id === tabId));
       navButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabId));
@@ -1233,7 +1322,7 @@
 
     function recordLike(profile) {
       const key = profile.id || profile.name;
-      likesCounts[key] = (likesCounts[key] || 0) + 1;
+      incrementOnlineLike(key);
 
       likesHistory.unshift({
         id: key,
@@ -1243,7 +1332,6 @@
         time: Date.now()
       });
 
-      saveJSON(STORAGE_COUNTS_KEY, likesCounts);
       saveJSON(STORAGE_HISTORY_KEY, likesHistory);
       updateLikesBadge();
     }
@@ -1322,7 +1410,6 @@
         </div>
       `;
 
-      // Кнопка «Профиль ↗» открывает ссылку без выбора победительницы
       tournamentArena.querySelectorAll(".battle-profile-btn").forEach((btn) => {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -1381,8 +1468,7 @@
       }
 
       const key = winner.id || winner.name;
-      likesCounts[key] = (likesCounts[key] || 0) + 1;
-      saveJSON(STORAGE_COUNTS_KEY, likesCounts);
+      incrementOnlineLike(key);
 
       tournamentArena.innerHTML = `
         <div class="winner-card">
@@ -1452,13 +1538,13 @@
     function renderTopTab() {
       topList.innerHTML = "";
 
-      const totalLikes = Object.values(likesCounts).reduce((sum, n) => sum + n, 0);
+      const totalLikes = Object.values(likesCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
       totalLikesCounter.textContent = `Всего: ${totalLikes}`;
 
       const ranked = profiles
         .map((p) => {
           const key = p.id || p.name;
-          return { ...p, likes: likesCounts[key] || 0 };
+          return { ...p, likes: Number(likesCounts[key]) || 0 };
         })
         .sort((a, b) => b.likes - a.likes);
 
@@ -1700,6 +1786,7 @@
     updateSoundButton();
     updateLikesBadge();
     renderCards();
+    initRealtimeDB();
   </script>
 </body>
 </html>
