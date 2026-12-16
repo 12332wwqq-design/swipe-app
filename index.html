@@ -268,13 +268,44 @@
     .card-overlay {
       position: absolute;
       inset: 0;
-      background: linear-gradient(
-        to top,
-        rgba(8, 8, 12, 0.92) 0%,
-        rgba(8, 8, 12, 0.45) 26%,
-        rgba(8, 8, 12, 0) 58%
-      );
+      background:
+        linear-gradient(
+          to bottom,
+          rgba(8, 8, 12, 0.5) 0%,
+          rgba(8, 8, 12, 0) 18%
+        ),
+        linear-gradient(
+          to top,
+          rgba(8, 8, 12, 0.92) 0%,
+          rgba(8, 8, 12, 0.45) 26%,
+          rgba(8, 8, 12, 0) 58%
+        );
       pointer-events: none;
+    }
+
+    /* Полоски-индикаторы нескольких фото (как в Tinder) */
+    .card-photo-bars {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      gap: 5px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .card-photo-bar {
+      flex: 1;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.32);
+      transition: background-color 0.2s ease;
+    }
+
+    .card-photo-bar.active {
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.65);
     }
 
     .card-glow {
@@ -324,7 +355,7 @@
 
     .badge {
       position: absolute;
-      top: 26px;
+      top: 28px;
       padding: 7px 14px;
       border-radius: 14px;
       font-size: 20px;
@@ -336,6 +367,7 @@
       pointer-events: none;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
+      z-index: 5;
     }
 
     .badge-like {
@@ -863,7 +895,7 @@
             <span id="onlineCount">1</span>
           </div>
           <button class="btn-sound" id="btnSound" aria-label="Включить или выключить звук" title="Звук"></button>
-          <div class="counter" id="counter">1 / 8</div>
+          <div class="counter" id="counter">1 / 12</div>
         </div>
       </div>
 
@@ -973,8 +1005,6 @@
   <script>
     // ==========================================
     // 0. НАСТРОЙКА ОНЛАЙН-БАЗЫ (Firebase)
-    // Вставьте сюда ссылку из Firebase Realtime Database, например:
-    // "https://my-app-default-rtdb.europe-west1.firebasedatabase.app"
     // ==========================================
     const FIREBASE_DB_URL = "https://swipe-app-84cd3-default-rtdb.europe-west1.firebasedatabase.app/";
 
@@ -993,9 +1023,11 @@
 
     // ==========================================
     // 2. Список анкет (редактируйте здесь)
+    // Можно указывать как одно фото: photo: "images/1.jpg"
+    // Так и несколько: photos: ["images/1.jpg", "images/1_2.jpg", "images/1_3.jpg"]
     // ==========================================
     const profiles = [
-      { id: "1", name: "9bitez | ashleyscarr", photo: "images/1.jpg", link: "https://t.me/gdrh661626363h" },
+      { id: "1", name: "9bitez | ashleyscarr", photos: ["images/1.jpg", "images/1_2.jpg"], link: "https://t.me/gdrh661626363h" },
       { id: "2", name: "это не та планета", photo: "images/2.jpg", link: "https://t.me/fdsfewfdsf" },
       { id: "3", name: "мама няф", photo: "images/3.jpg", link: "https://t.me/yyiigxcjjc" },
       { id: "4", name: "шлюха", photo: "images/4.jpg", link: "https://t.me/+3o66x0zV4iQ0MWEy" },
@@ -1008,6 +1040,18 @@
       { id: "11", name: "Булочка", photo: "images/11.jpg", link: "https://t.me/gfdgghrt" },
       { id: "12", name: "Hannahowo", photo: "images/12.jpg", link: "https://t.me/fdhhfdewt" }
     ];
+
+    // Хелперы для работы как с photo, так и с массивом photos
+    function getProfilePhotos(profile) {
+      if (Array.isArray(profile.photos) && profile.photos.length > 0) {
+        return profile.photos;
+      }
+      return profile.photo ? [profile.photo] : [];
+    }
+
+    function getMainPhoto(profile) {
+      return getProfilePhotos(profile)[0] || "";
+    }
 
     // ==========================================
     // 3. Сохранение и загрузка данных (localStorage + Firebase)
@@ -1035,7 +1079,6 @@
     let likesCounts = loadJSON(STORAGE_COUNTS_KEY, {});
     let soundEnabled = loadJSON(STORAGE_SOUND_KEY, true);
 
-    // Подключение Firebase (онлайн-топ и счётчик онлайна)
     let db = null;
     const onlineCountEl = document.getElementById("onlineCount");
 
@@ -1046,7 +1089,6 @@
         firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
         db = firebase.database();
 
-        // 1) Счётчик онлайна в реальном времени
         const sessionId =
           "u_" + Math.random().toString(36).slice(2) + "_" + Date.now().toString(36);
         const myOnlineRef = db.ref("online/" + sessionId);
@@ -1064,7 +1106,6 @@
           onlineCountEl.textContent = String(count);
         });
 
-        // 2) Общий онлайн-топ по лайкам
         db.ref("likes").on("value", (snap) => {
           const data = snap.val();
           if (data && typeof data === "object") {
@@ -1331,7 +1372,7 @@
       likesHistory.unshift({
         id: key,
         name: profile.name,
-        photo: profile.photo,
+        photo: getMainPhoto(profile),
         link: profile.link,
         time: Date.now()
       });
@@ -1400,14 +1441,14 @@
 
       tournamentArena.innerHTML = `
         <div class="battle-card" data-side="0">
-          <img src="${leftProfile.photo}" alt="${leftProfile.name}" draggable="false" />
+          <img src="${getMainPhoto(leftProfile)}" alt="${leftProfile.name}" draggable="false" />
           <div class="card-overlay"></div>
           <button type="button" class="battle-profile-btn" data-side="0">Профиль ↗</button>
           <div class="battle-name">${leftProfile.name}</div>
         </div>
         <div class="vs-badge">VS</div>
         <div class="battle-card" data-side="1">
-          <img src="${rightProfile.photo}" alt="${rightProfile.name}" draggable="false" />
+          <img src="${getMainPhoto(rightProfile)}" alt="${rightProfile.name}" draggable="false" />
           <div class="card-overlay"></div>
           <button type="button" class="battle-profile-btn" data-side="1">Профиль ↗</button>
           <div class="battle-name">${rightProfile.name}</div>
@@ -1477,7 +1518,7 @@
       tournamentArena.innerHTML = `
         <div class="winner-card">
           <div class="winner-crown">🏆 Чемпионка турнира</div>
-          <img class="winner-photo" src="${winner.photo}" alt="${winner.name}" />
+          <img class="winner-photo" src="${getMainPhoto(winner)}" alt="${winner.name}" />
           <div class="winner-name">${winner.name}</div>
           <div class="winner-actions">
             <button class="btn-write" id="btnWinnerWrite">дрочить</button>
@@ -1563,7 +1604,7 @@
 
         card.innerHTML = `
           <div class="rank-badge ${rankClass}">${placeLabel}</div>
-          <img class="list-avatar" src="${item.photo}" alt="${item.name}" />
+          <img class="list-avatar" src="${getMainPhoto(item)}" alt="${item.name}" />
           <div class="list-meta">
             <div class="list-name">${item.name}</div>
             <div class="list-sub">Нажмите, чтобы открыть профиль</div>
@@ -1589,7 +1630,7 @@
     });
 
     // ==========================================
-    // 9. Логика свайпов
+    // 9. Логика свайпов + перелистывание фото по тапу
     // ==========================================
     function updateCounter() {
       if (currentIndex >= deck.length) {
@@ -1600,21 +1641,43 @@
     }
 
     function createCardElement(profile, isNext = false) {
+      const photos = getProfilePhotos(profile);
+      const hasMultiple = photos.length > 1;
+
+      const barsHtml = hasMultiple
+        ? `<div class="card-photo-bars">
+            ${photos.map((_, idx) => `<div class="card-photo-bar${idx === 0 ? " active" : ""}"></div>`).join("")}
+          </div>`
+        : "";
+
+      const hintText = hasMultiple
+        ? "Тап по краям — ещё фото • Свайп вправо — профиль"
+        : "Свайп вправо — открыть профиль";
+
       const card = document.createElement("div");
       card.className = isNext ? "card next" : "card";
 
       card.innerHTML = `
-        <img src="${profile.photo}" alt="${profile.name}" draggable="false" />
+        <img class="card-img" src="${photos[0] || ""}" alt="${profile.name}" draggable="false" />
         <div class="card-overlay"></div>
+        ${barsHtml}
         <div class="card-glow like"></div>
         <div class="card-glow dislike"></div>
         <div class="badge badge-like">LIKE</div>
         <div class="badge badge-dislike">NOPE</div>
         <div class="card-info">
           <div class="card-name">${profile.name}</div>
-          <div class="card-hint">Свайп вправо — открыть профиль</div>
+          <div class="card-hint">${hintText}</div>
         </div>
       `;
+
+      // Предзагрузка остальных фото активной карточки для мгновенного переключения
+      if (!isNext && hasMultiple) {
+        photos.slice(1).forEach((src) => {
+          const preload = new Image();
+          preload.src = src;
+        });
+      }
 
       return card;
     }
@@ -1636,9 +1699,10 @@
         cardStack.appendChild(createCardElement(deck[currentIndex + 1], true));
       }
 
-      const activeCard = createCardElement(deck[currentIndex], false);
+      const activeProfile = deck[currentIndex];
+      const activeCard = createCardElement(activeProfile, false);
       cardStack.appendChild(activeCard);
-      attachSwipeHandlers(activeCard);
+      attachSwipeHandlers(activeCard, activeProfile);
     }
 
     function swipeCard(direction, startDy = 0) {
@@ -1694,12 +1758,16 @@
       }, 340);
     }
 
-    function attachSwipeHandlers(card) {
+    function attachSwipeHandlers(card, profile) {
       const likeBadge = card.querySelector(".badge-like");
       const dislikeBadge = card.querySelector(".badge-dislike");
       const glowLike = card.querySelector(".card-glow.like");
       const glowDislike = card.querySelector(".card-glow.dislike");
+      const imgEl = card.querySelector(".card-img");
+      const bars = card.querySelectorAll(".card-photo-bar");
+      const photos = getProfilePhotos(profile);
 
+      let photoIndex = 0;
       let isDragging = false;
       let startX = 0;
       let startY = 0;
@@ -1707,6 +1775,17 @@
       let currentY = 0;
 
       const getThreshold = () => Math.min(window.innerWidth * 0.27, 105);
+
+      function switchPhoto(nextIdx) {
+        if (nextIdx < 0 || nextIdx >= photos.length || nextIdx === photoIndex) return;
+        photoIndex = nextIdx;
+        imgEl.src = photos[photoIndex];
+        bars.forEach((bar, i) => bar.classList.toggle("active", i === photoIndex));
+        playClickSound();
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.selectionChanged();
+        }
+      }
 
       card.addEventListener("pointerdown", (e) => {
         if (isAnimating) return;
@@ -1745,9 +1824,23 @@
         }
       });
 
-      const endDrag = () => {
+      const endDrag = (e) => {
         if (!isDragging) return;
         isDragging = false;
+
+        // Если это был короткий тап (не свайп) и фоток больше одной — листаем фото
+        if (photos.length > 1 && Math.abs(currentX) < 10 && Math.abs(currentY) < 10) {
+          card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+          const rect = card.getBoundingClientRect();
+          const tapX = e.clientX - rect.left;
+
+          if (tapX > rect.width * 0.4) {
+            switchPhoto(photoIndex + 1);
+          } else {
+            switchPhoto(photoIndex - 1);
+          }
+          return;
+        }
 
         const threshold = getThreshold();
 
