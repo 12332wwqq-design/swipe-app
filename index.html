@@ -789,7 +789,7 @@
       border: 1px solid var(--border);
     }
 
-    /* ==================== НИЖНЯЯ НАВИГАЦИЯ (3 ВКЛАДКИ + СНЕГ) ==================== */
+    /* ==================== НИЖНЯЯ НАВИГАЦИЯ (3 ВКЛАДКИ + СНЕГ + ЁЛОЧКА) ==================== */
     .bottom-nav {
       position: relative;
       width: 100%;
@@ -820,6 +820,50 @@
       z-index: 3;
       opacity: 0.92;
       filter: drop-shadow(0 2px 5px rgba(186, 230, 253, 0.25));
+    }
+
+    /* Маленькая ёлочка на правом сугробе панели */
+    .nav-tree {
+      position: absolute;
+      right: 26px;
+      bottom: calc(100% - 5px);
+      width: 50px;
+      height: 62px;
+      pointer-events: none;
+      z-index: 2; /* ствол уходит чуть за сугроб */
+      overflow: visible;
+      filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+      display: none;
+    }
+
+    /* Показываем ёлочку только на вкладке «Анкеты», чтобы не перекрывать списки */
+    #viewSwipe.active ~ .bottom-nav .nav-tree {
+      display: block;
+    }
+
+    .tree-star {
+      transform-box: fill-box;
+      transform-origin: center;
+      filter: drop-shadow(0 0 3px rgba(250, 204, 21, 0.95));
+      animation: treeStarPulse 2.4s ease-in-out infinite;
+    }
+
+    .tree-bulb-a {
+      animation: treeBulbGlow 1.9s ease-in-out infinite;
+    }
+
+    .tree-bulb-b {
+      animation: treeBulbGlow 1.9s ease-in-out infinite 0.95s;
+    }
+
+    @keyframes treeStarPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.82; transform: scale(1.08); }
+    }
+
+    @keyframes treeBulbGlow {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.42; }
     }
 
     .nav-btn {
@@ -896,7 +940,7 @@
       </svg>
     </div>
     <div class="splash-title">Анкеты</div>
-    <div class="splash-tag">С новым годом</div>
+    <div class="splash-tag">New Year 2027</div>
     <div class="splash-bar">
       <div class="splash-bar-fill"></div>
     </div>
@@ -1004,6 +1048,70 @@
         <!-- Пара снежинок-крупинок по краю -->
         <circle cx="132" cy="7.5" r="1.4" fill="#ffffff" fill-opacity="0.78" />
         <circle cx="236" cy="7.5" r="1.3" fill="#e0f2fe" fill-opacity="0.72" />
+      </svg>
+
+      <svg class="nav-tree" viewBox="0 0 80 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="treeTrunk" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#3e2411" />
+            <stop offset="45%" stop-color="#7c4d25" />
+            <stop offset="100%" stop-color="#361f0e" />
+          </linearGradient>
+          <linearGradient id="pineTier" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#22c55e" />
+            <stop offset="52%" stop-color="#15803d" />
+            <stop offset="100%" stop-color="#064e3b" />
+          </linearGradient>
+          <linearGradient id="treeStarGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#fef9c3" />
+            <stop offset="55%" stop-color="#facc15" />
+            <stop offset="100%" stop-color="#d97706" />
+          </linearGradient>
+        </defs>
+
+        <!-- Ствол (чуть уходит в сугроб) -->
+        <rect x="36" y="80" width="8" height="17" rx="1" fill="url(#treeTrunk)" />
+
+        <!-- Ярус 4 (нижний) -->
+        <path fill="url(#pineTier)" d="M40,53 Q27,68 10,78.5 L20,76.5 L23,81.5 L32,79 L40,84.5 L48,79 L57,81.5 L60,76.5 L70,78.5 Q53,68 40,53 Z" />
+        <path fill="#031d12" opacity="0.48" transform="translate(0, 2.2)" d="M40,38 Q29,52 15,61.5 L24,59.5 L27,64 L34,61.5 L40,66.5 L46,61.5 L53,64 L56,59.5 L65,61.5 Q51,52 40,38 Z" />
+
+        <!-- Ярус 3 -->
+        <path fill="url(#pineTier)" d="M40,38 Q29,52 15,61.5 L24,59.5 L27,64 L34,61.5 L40,66.5 L46,61.5 L53,64 L56,59.5 L65,61.5 Q51,52 40,38 Z" />
+        <path fill="#031d12" opacity="0.48" transform="translate(0, 2.2)" d="M40,23 Q32,36 21,44.5 L29,43 L31,46.5 L35.5,45 L40,49 L44.5,45 L49,46.5 L51,43 L59,44.5 Q48,36 40,23 Z" />
+
+        <!-- Ярус 2 -->
+        <path fill="url(#pineTier)" d="M40,23 Q32,36 21,44.5 L29,43 L31,46.5 L35.5,45 L40,49 L44.5,45 L49,46.5 L51,43 L59,44.5 Q48,36 40,23 Z" />
+        <path fill="#031d12" opacity="0.48" transform="translate(0, 2)" d="M40,11 Q35,22.5 28,29.5 L34,28.5 L40,33 L46,28.5 L52,29.5 Q45,22.5 40,11 Z" />
+
+        <!-- Ярус 1 (макушка) -->
+        <path fill="url(#pineTier)" d="M40,11 Q35,22.5 28,29.5 L34,28.5 L40,33 L46,28.5 L52,29.5 Q45,22.5 40,11 Z" />
+
+        <!-- Лёгкий иней на острых кончиках веток -->
+        <path fill="#e0f2fe" opacity="0.88" d="M32.5,24.5 L28,29.5 L32,28.7 Z M47.5,24.5 L52,29.5 L48,28.7 Z" />
+        <path fill="#e0f2fe" opacity="0.88" d="M26,39.5 L21,44.5 L25.8,43.4 Z M54,39.5 L59,44.5 L54.2,43.4 Z" />
+        <path fill="#e0f2fe" opacity="0.88" d="M20.5,56.5 L15,61.5 L20.2,60.3 Z M59.5,56.5 L65,61.5 L59.8,60.3 Z" />
+        <path fill="#e0f2fe" opacity="0.88" d="M16.5,73 L10,78.5 L16,77.2 Z M63.5,73 L70,78.5 L64,77.2 Z" />
+
+        <!-- Тонкая золотая мишура -->
+        <path fill="none" stroke="#fde047" stroke-opacity="0.58" stroke-width="0.95" stroke-linecap="round" d="M27,39.5 Q40,44.5 53,38.5 M21.5,56 Q40,63.5 58.5,54.5 M16.5,73 Q40,81.5 63.5,71" />
+
+        <!-- Огоньки / игрушки -->
+        <circle class="tree-bulb-a" cx="37.5" cy="24.5" r="1.8" fill="#fb7185" />
+        <circle class="tree-bulb-b" cx="44" cy="27.5" r="1.7" fill="#fde047" />
+        <circle class="tree-bulb-b" cx="31" cy="40.5" r="2.0" fill="#38bdf8" />
+        <circle class="tree-bulb-a" cx="42.5" cy="43.5" r="2.0" fill="#fb7185" />
+        <circle class="tree-bulb-b" cx="50.5" cy="39" r="1.8" fill="#fde047" />
+        <circle class="tree-bulb-a" cx="24.5" cy="57" r="2.1" fill="#fde047" />
+        <circle class="tree-bulb-b" cx="37" cy="60.5" r="2.1" fill="#38bdf8" />
+        <circle class="tree-bulb-a" cx="51.5" cy="58" r="2.1" fill="#fb7185" />
+        <circle class="tree-bulb-b" cx="19.5" cy="73.5" r="2.2" fill="#fb7185" />
+        <circle class="tree-bulb-a" cx="33" cy="77.5" r="2.2" fill="#fde047" />
+        <circle class="tree-bulb-b" cx="47.5" cy="77" r="2.2" fill="#38bdf8" />
+        <circle class="tree-bulb-a" cx="60" cy="72.5" r="2.0" fill="#ffffff" />
+
+        <!-- Звезда на макушке -->
+        <polygon class="tree-star" fill="url(#treeStarGrad)" points="40,2.7 41.65,7.23 46.47,7.4 42.66,10.37 44,15 40,12.3 36,15 37.34,10.37 33.53,7.4 38.35,7.23" />
       </svg>
 
       <button class="nav-btn active" data-tab="viewSwipe">
@@ -1143,10 +1251,7 @@
       { id: "13", name: ".yoursmalldoll", photos: ["images/13.jpg", "images/13_2.jpg"], link: "https://t.me/tretregfdgg" },
       { id: "14", name: "боннапетит", photos: ["images/14.jpg", "images/14_2.jpg"], link: "https://t.me/vcxcvcxbz" },
       { id: "15", name: "sophierain", photos: ["images/15.jpg", "images/15_2.jpg"], link: "https://t.me/gfswegjnb" },
-      { id: "16", name: "Морана", photos: ["images/16.jpg", "images/16_2.jpg"], link: "https://t.me/redgvcffgjk" },
-      { id: "17", name: "sinemaddelen", photos: ["images/17.jpg", "images/17_2.jpg"], link: "https://t.me/ghfghsdhrj3" },
-      { id: "18", name: "cmiiu", photos: ["images/18.jpg", "images/18_2.jpg"], link: "https://t.me/qewfdsvgcx" }
-      
+      { id: "16", name: "Морана", photos: ["images/16.jpg", "images/16_2.jpg"], link: "https://t.me/redgvcffgjk" }
     ];
 
     function getProfilePhotos(profile) {
