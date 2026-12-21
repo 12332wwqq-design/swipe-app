@@ -940,7 +940,7 @@
       </svg>
     </div>
     <div class="splash-title">Анкеты</div>
-    <div class="splash-tag">С новым годом</div>
+    <div class="splash-tag">New Year 2027</div>
     <div class="splash-bar">
       <div class="splash-bar-fill"></div>
     </div>
@@ -983,7 +983,7 @@
             <span id="onlineCount">1</span>
           </div>
           <button class="btn-sound" id="btnSound" aria-label="Включить или выключить звук" title="Звук"></button>
-          <div class="counter" id="counter">1 / 16</div>
+          <div class="counter" id="counter">1 / 18</div>
         </div>
       </div>
 
@@ -1164,7 +1164,7 @@
     }
 
     // ==========================================
-    // 1.5 Загрузочный экран (2 секунды) + Снегопад
+    // 1.5 Загрузочный экран (2 секунды) + Живой снегопад с физикой ветра
     // ==========================================
     const splashScreen = document.getElementById("splashScreen");
     if (splashScreen) {
@@ -1174,52 +1174,124 @@
       }, 2000);
     }
 
-    (function initSnow() {
+    const snowCtrl = (function initSnow() {
+      const noop = { setDrag() {}, gust() {}, reset() {} };
       const canvas = document.getElementById("snowCanvas");
-      if (!canvas) return;
+      if (!canvas) return noop;
       const ctx = canvas.getContext("2d");
+      if (!ctx) return noop;
+
       let width = 0;
       let height = 0;
       let flakes = [];
+      let lastTime = performance.now();
+
+      // Состояние ветра: target — лёгкий фон от наклона карточки, impulse — резкий порыв
+      const wind = {
+        target: 0,
+        impulse: 0,
+        current: 0
+      };
+
+      const clamp = (val, min, max) => Math.max(min, Math.min(max, val));
 
       function resize() {
-        width = canvas.width = window.innerWidth;
-        height = canvas.height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
       function createFlakes() {
-        const count = Math.min(48, Math.floor(width / 10));
-        flakes = Array.from({ length: count }, () => ({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          r: Math.random() * 2 + 0.8,
-          speedY: Math.random() * 0.65 + 0.3,
-          speedX: (Math.random() - 0.5) * 0.35,
-          alpha: Math.random() * 0.45 + 0.18,
-          phase: Math.random() * Math.PI * 2
-        }));
+        const count = clamp(Math.floor(width / 6.5), 46, 72);
+        flakes = Array.from({ length: count }, () => {
+          const depth = 0.45 + Math.random() * 0.95; // ближние быстрее реагируют на ветер
+          return {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 0.75 + depth * 1.45,
+            depth,
+            speedY: 0.25 + depth * 0.45,
+            speedX: (Math.random() - 0.5) * 0.35,
+            alpha: 0.16 + depth * 0.34,
+            phase: Math.random() * Math.PI * 2,
+            swirl: Math.random() * 0.8 + 0.5
+          };
+        });
       }
 
-      function tick() {
+      function tick(now) {
+        const dt = clamp(now - lastTime, 4, 50);
+        lastTime = now;
+        const factor = dt / 16.67; // нормировка под 60 fps (одинаково на 60 и 120 Гц)
+
+        // Плавная физика ветра: затухание порыва и догон целевой скорости
+        wind.impulse *= Math.pow(0.925, factor);
+        if (Math.abs(wind.impulse) < 0.03) wind.impulse = 0;
+
+        const desiredWind = wind.target + wind.impulse;
+        wind.current += (desiredWind - wind.current) * (1 - Math.pow(0.76, factor));
+
+        const absWind = Math.abs(wind.current);
+        const pad = 22;
+
         ctx.clearRect(0, 0, width, height);
+
         for (let i = 0; i < flakes.length; i++) {
           const f = flakes[i];
-          f.y += f.speedY;
-          f.phase += 0.015;
-          f.x += f.speedX + Math.sin(f.phase) * 0.25;
+          f.phase += (0.015 + absWind * 0.008) * factor;
 
-          if (f.y > height + 6) {
-            f.y = -6;
+          // Скорость в px за кадр 60fps — чтобы длина шлейфа не зависела от герцовки
+          const velX = f.speedX + Math.sin(f.phase) * (0.24 + absWind * 0.06) + wind.current * f.depth;
+          const velY = f.speedY + Math.cos(f.phase * f.swirl) * absWind * 0.05 + absWind * 0.06 * f.depth;
+
+          f.x += velX * factor;
+          f.y += velY * factor;
+
+          if (f.y > height + pad) {
+            f.y = -pad;
+            f.x = Math.random() * width;
+          } else if (f.y < -pad) {
+            f.y = height + pad;
             f.x = Math.random() * width;
           }
-          if (f.x > width + 6) f.x = -6;
-          if (f.x < -6) f.x = width + 6;
 
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(224, 242, 254, ${f.alpha})`;
-          ctx.fill();
+          if (f.x > width + pad) {
+            f.x = -pad;
+            f.y = Math.random() * height;
+          } else if (f.x < -pad) {
+            f.x = width + pad;
+            f.y = Math.random() * height;
+          }
+
+          const speed = Math.hypot(velX, velY);
+          const alpha = Math.min(f.alpha + absWind * 0.028, 0.9);
+          const color = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
+
+          if (speed > 2.1) {
+            // При порыве вытягиваем снежинку в короткий шлейф по направлению ветра
+            const streak = Math.min(speed * 1.45, 22);
+            const nx = velX / speed;
+            const ny = velY / speed;
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = Math.max(f.r * 1.45, 1.2);
+            ctx.lineCap = "round";
+            ctx.moveTo(f.x - nx * streak, f.y - ny * streak);
+            ctx.lineTo(f.x, f.y);
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.fillStyle = color;
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
+
         requestAnimationFrame(tick);
       }
 
@@ -1230,6 +1302,21 @@
         createFlakes();
       });
       requestAnimationFrame(tick);
+
+      return {
+        setDrag(offsetX, deltaX) {
+          wind.target = clamp(offsetX / 36, -3.5, 3.5);
+          wind.impulse = clamp(wind.impulse + deltaX * 0.16, -14, 14);
+        },
+        gust(direction) {
+          const dir = direction >= 0 ? 1 : -1;
+          wind.target = 0;
+          wind.impulse = dir * Math.max(Math.abs(wind.impulse), 17);
+        },
+        reset() {
+          wind.target = 0;
+        }
+      };
     })();
 
     // ==========================================
@@ -1737,7 +1824,7 @@
 
       const activeProfile = deck[currentIndex];
 
-      // Определяем следующую карточку: на 16/16 сразу подкладываем первую из нового круга
+      // Определяем следующую карточку: на последней сразу подкладываем первую из нового круга
       let nextProfile = null;
       if (currentIndex + 1 < deck.length) {
         nextProfile = deck[currentIndex + 1];
@@ -1783,6 +1870,9 @@
       dislikeBadge.style.opacity = isRight ? 0 : 1;
       glowLike.style.opacity = isRight ? 1 : 0;
       glowDislike.style.opacity = isRight ? 0 : 1;
+
+      // Порыв снега в сторону свайпа
+      snowCtrl.gust(isRight ? 1 : -1);
 
       playSwipeSound(isRight);
       if (tg && tg.HapticFeedback) {
@@ -1833,6 +1923,7 @@
       let startY = 0;
       let currentX = 0;
       let currentY = 0;
+      let prevX = 0;
 
       const getThreshold = () => Math.min(window.innerWidth * 0.27, 105);
 
@@ -1856,6 +1947,7 @@
         startY = e.clientY;
         currentX = 0;
         currentY = 0;
+        prevX = 0;
 
         card.style.transition = "none";
         card.setPointerCapture(e.pointerId);
@@ -1866,6 +1958,10 @@
 
         currentX = e.clientX - startX;
         currentY = e.clientY - startY;
+
+        const deltaX = currentX - prevX;
+        prevX = currentX;
+        snowCtrl.setDrag(currentX, deltaX);
 
         const rotate = currentX * 0.055;
         card.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${rotate}deg)`;
@@ -1889,6 +1985,7 @@
         isDragging = false;
 
         if (photos.length > 1 && Math.abs(currentX) < 10 && Math.abs(currentY) < 10) {
+          snowCtrl.reset();
           card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
           const rect = card.getBoundingClientRect();
           const tapX = e.clientX - rect.left;
@@ -1908,6 +2005,7 @@
         } else if (currentX < -threshold) {
           swipeCard("left", currentY);
         } else {
+          snowCtrl.reset();
           card.style.transition = "transform 0.34s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
           card.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
 
