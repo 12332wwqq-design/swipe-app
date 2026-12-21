@@ -67,6 +67,16 @@
       z-index: 1;
     }
 
+    /* Слой эффектов поверх интерфейса (искорки лайка + снег с ёлочки) */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 30;
+    }
+
     /* ==================== ЗАГРУЗОЧНЫЙ ЭКРАН (2 СЕКУНДЫ) ==================== */
     .splash-screen {
       position: fixed;
@@ -483,17 +493,93 @@
       transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
     }
 
-    .card img {
+    /* Контейнер фото со скелетоном и плавным кроссфейдом */
+    .card-media {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--surface-solid);
+      overflow: hidden;
+    }
+
+    /* Переливающийся тёмный фон-скелетон, пока картинка грузится */
+    .card-skeleton {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        #0d1425 22%,
+        #182542 48%,
+        #1f3054 52%,
+        #0d1425 78%
+      );
+      background-size: 220% 100%;
+      animation: skeletonShimmer 1.35s ease-in-out infinite;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      z-index: 1;
+    }
+
+    .card-media.loading .card-skeleton {
+      opacity: 1;
+    }
+
+    /* Деликатный блик поверх старого кадра, если следующее фото долго грузится */
+    .card-media.loading-next::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        110deg,
+        transparent 25%,
+        rgba(186, 230, 253, 0.14) 50%,
+        transparent 75%
+      );
+      background-size: 220% 100%;
+      animation: skeletonShimmer 1.1s ease-in-out infinite;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    @keyframes skeletonShimmer {
+      0% { background-position: 120% 0; }
+      100% { background-position: -120% 0; }
+    }
+
+    .card-img {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       display: block;
       pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.26s ease;
+      will-change: opacity;
+    }
+
+    .card-img-back {
+      z-index: 1;
+    }
+
+    .card-img-front {
+      z-index: 2;
+    }
+
+    .card-img.visible {
+      opacity: 1;
+    }
+
+    .card-img.no-fade {
+      transition: none !important;
     }
 
     .card-overlay {
       position: absolute;
       inset: 0;
+      z-index: 3;
       background:
         linear-gradient(
           to bottom,
@@ -517,7 +603,7 @@
       right: 14px;
       display: flex;
       gap: 5px;
-      z-index: 4;
+      z-index: 5;
       pointer-events: none;
     }
 
@@ -541,6 +627,7 @@
       pointer-events: none;
       transition: opacity 0.15s ease;
       border-radius: 28px;
+      z-index: 4;
     }
 
     .card-glow.like {
@@ -562,6 +649,7 @@
       flex-direction: column;
       gap: 6px;
       pointer-events: none;
+      z-index: 5;
     }
 
     .card-name {
@@ -593,7 +681,7 @@
       pointer-events: none;
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      z-index: 5;
+      z-index: 6;
     }
 
     .badge-like {
@@ -706,6 +794,9 @@
       object-fit: cover;
       flex-shrink: 0;
       border: 1px solid rgba(186, 230, 253, 0.22);
+      background: linear-gradient(110deg, #0d1425 25%, #1c2c4c 50%, #0d1425 75%);
+      background-size: 220% 100%;
+      animation: skeletonShimmer 1.4s ease-in-out infinite;
     }
 
     .list-meta {
@@ -789,7 +880,7 @@
       border: 1px solid var(--border);
     }
 
-    /* ==================== НИЖНЯЯ НАВИГАЦИЯ (3 ВКЛАДКИ + СНЕГ + ЁЛОЧКА) ==================== */
+    /* ==================== НИЖНЯЯ НАВИГАЦИЯ (3 ВКЛАДКИ + СНЕГ + ИНТЕРАКТИВНАЯ ЁЛОЧКА) ==================== */
     .bottom-nav {
       position: relative;
       width: 100%;
@@ -822,23 +913,58 @@
       filter: drop-shadow(0 2px 5px rgba(186, 230, 253, 0.25));
     }
 
-    /* Маленькая ёлочка на правом сугробе панели */
+    /* Интерактивная ёлочка на правом сугробе панели */
     .nav-tree {
       position: absolute;
       right: 26px;
       bottom: calc(100% - 5px);
       width: 50px;
       height: 62px;
-      pointer-events: none;
+      pointer-events: auto;
+      cursor: pointer;
       z-index: 2; /* ствол уходит чуть за сугроб */
       overflow: visible;
+      transform-origin: 50% 90%;
       filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+      transition: filter 0.25s ease;
       display: none;
     }
 
     /* Показываем ёлочку только на вкладке «Анкеты», чтобы не перекрывать списки */
     #viewSwipe.active ~ .bottom-nav .nav-tree {
       display: block;
+    }
+
+    .nav-tree.shaking {
+      animation: treeWobble 0.68s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+    }
+
+    .nav-tree.boost {
+      filter:
+        drop-shadow(0 0 12px rgba(250, 204, 21, 0.55))
+        drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
+    }
+
+    .nav-tree.boost .tree-bulb-a {
+      animation: treeBulbFlash 0.34s ease-in-out infinite;
+    }
+
+    .nav-tree.boost .tree-bulb-b {
+      animation: treeBulbFlash 0.34s ease-in-out infinite 0.17s;
+    }
+
+    .nav-tree.boost .tree-star {
+      filter: drop-shadow(0 0 7px rgba(254, 240, 138, 1));
+      animation: treeStarBurst 0.55s ease-in-out infinite;
+    }
+
+    @keyframes treeWobble {
+      0% { transform: rotate(0deg) scale(1); }
+      18% { transform: rotate(-9deg) scale(1.04, 0.97); }
+      40% { transform: rotate(7deg) scale(0.98, 1.04); }
+      62% { transform: rotate(-4.5deg) scale(1.02, 0.99); }
+      82% { transform: rotate(2deg) scale(1); }
+      100% { transform: rotate(0deg) scale(1); }
     }
 
     .tree-star {
@@ -861,9 +987,19 @@
       50% { opacity: 0.82; transform: scale(1.08); }
     }
 
+    @keyframes treeStarBurst {
+      0%, 100% { opacity: 1; transform: scale(1.05); }
+      50% { opacity: 1; transform: scale(1.28); }
+    }
+
     @keyframes treeBulbGlow {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.42; }
+    }
+
+    @keyframes treeBulbFlash {
+      0%, 100% { opacity: 1; filter: drop-shadow(0 0 4px #ffffff); }
+      50% { opacity: 0.5; filter: none; }
     }
 
     .nav-btn {
@@ -954,6 +1090,9 @@
 
   <!-- Снегопад на фоне -->
   <canvas id="snowCanvas"></canvas>
+
+  <!-- Искорки лайка и снег с ёлочки поверх интерфейса -->
+  <canvas id="fxCanvas"></canvas>
 
   <!-- Тонкая гирлянда сверху -->
   <div class="garland" aria-hidden="true">
@@ -1050,7 +1189,7 @@
         <circle cx="236" cy="7.5" r="1.3" fill="#e0f2fe" fill-opacity="0.72" />
       </svg>
 
-      <svg class="nav-tree" viewBox="0 0 80 100" aria-hidden="true">
+      <svg class="nav-tree" id="navTree" viewBox="0 0 80 100" role="button" aria-label="Потрясти ёлочку">
         <defs>
           <linearGradient id="treeTrunk" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stop-color="#3e2411" />
@@ -1164,7 +1303,7 @@
     }
 
     // ==========================================
-    // 1.5 Загрузочный экран (2 секунды) + Живой снегопад с физикой ветра
+    // 1.5 Загрузочный экран (2 секунды) + Живой снегопад + Слой эффектов (искорки / снег с ёлки)
     // ==========================================
     const splashScreen = document.getElementById("splashScreen");
     if (splashScreen) {
@@ -1186,7 +1325,6 @@
       let flakes = [];
       let lastTime = performance.now();
 
-      // Состояние ветра: target — лёгкий фон от наклона карточки, impulse — резкий порыв
       const wind = {
         target: 0,
         impulse: 0,
@@ -1209,7 +1347,7 @@
       function createFlakes() {
         const count = clamp(Math.floor(width / 6.5), 46, 72);
         flakes = Array.from({ length: count }, () => {
-          const depth = 0.45 + Math.random() * 0.95; // ближние быстрее реагируют на ветер
+          const depth = 0.45 + Math.random() * 0.95;
           return {
             x: Math.random() * width,
             y: Math.random() * height,
@@ -1227,9 +1365,8 @@
       function tick(now) {
         const dt = clamp(now - lastTime, 4, 50);
         lastTime = now;
-        const factor = dt / 16.67; // нормировка под 60 fps (одинаково на 60 и 120 Гц)
+        const factor = dt / 16.67;
 
-        // Плавная физика ветра: затухание порыва и догон целевой скорости
         wind.impulse *= Math.pow(0.925, factor);
         if (Math.abs(wind.impulse) < 0.03) wind.impulse = 0;
 
@@ -1245,7 +1382,6 @@
           const f = flakes[i];
           f.phase += (0.015 + absWind * 0.008) * factor;
 
-          // Скорость в px за кадр 60fps — чтобы длина шлейфа не зависела от герцовки
           const velX = f.speedX + Math.sin(f.phase) * (0.24 + absWind * 0.06) + wind.current * f.depth;
           const velY = f.speedY + Math.cos(f.phase * f.swirl) * absWind * 0.05 + absWind * 0.06 * f.depth;
 
@@ -1273,7 +1409,6 @@
           const color = `rgba(224, 242, 254, ${alpha.toFixed(3)})`;
 
           if (speed > 2.1) {
-            // При порыве вытягиваем снежинку в короткий шлейф по направлению ветра
             const streak = Math.min(speed * 1.45, 22);
             const nx = velX / speed;
             const ny = velY / speed;
@@ -1315,6 +1450,196 @@
         },
         reset() {
           wind.target = 0;
+        }
+      };
+    })();
+
+    const fxCtrl = (function initFX() {
+      const noop = { likeBurst() {}, treeBurst() {} };
+      const canvas = document.getElementById("fxCanvas");
+      if (!canvas) return noop;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return noop;
+
+      let width = 0;
+      let height = 0;
+      let particles = [];
+      let rafId = null;
+      let lastTime = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawStar(x, y, outerR, rot) {
+        const innerR = outerR * 0.36;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / 4;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function loop(now) {
+        const dt = Math.max(4, Math.min(now - lastTime, 50));
+        lastTime = now;
+        const factor = dt / 16.67;
+
+        ctx.clearRect(0, 0, width, height);
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.age += dt;
+          if (p.age >= p.life) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          p.vx *= Math.pow(p.drag, factor);
+          p.vy = p.vy * Math.pow(p.drag, factor) + p.gravity * factor;
+          p.x += p.vx * factor + (p.sway ? Math.sin(p.age * 0.008 + p.seed) * p.sway * factor : 0);
+          p.y += p.vy * factor;
+          p.rot += p.vRot * factor;
+
+          const progress = p.age / p.life;
+          const alpha = (1 - progress * progress) * p.alpha;
+          const size = p.size * (1 - progress * 0.38);
+
+          ctx.globalAlpha = Math.max(0, alpha);
+          ctx.fillStyle = p.color;
+          if (p.glow) {
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = p.glow;
+          } else {
+            ctx.shadowBlur = 0;
+          }
+
+          if (p.shape === "star") {
+            drawStar(p.x, p.y, size, p.rot);
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+
+        if (particles.length > 0) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function ensureLoop() {
+        if (!rafId) {
+          lastTime = performance.now();
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+
+      return {
+        likeBurst(x, y) {
+          const colors = ["#fde047", "#facc15", "#fef08a", "#4ade80", "#22c55e", "#86efac"];
+          const count = 18;
+          for (let i = 0; i < count; i++) {
+            const angle = -Math.PI * 0.92 + Math.random() * Math.PI * 1.84;
+            const speed = 2.2 + Math.random() * 4.4;
+            const isStar = i % 2 === 0;
+            particles.push({
+              x: x + (Math.random() - 0.5) * 14,
+              y: y + (Math.random() - 0.5) * 10,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 1.7,
+              gravity: 0.13,
+              drag: 0.945,
+              size: isStar ? 4.2 + Math.random() * 3.4 : 2 + Math.random() * 2.2,
+              shape: isStar ? "star" : "dot",
+              color: colors[i % colors.length],
+              glow: isStar ? 8 : 5,
+              alpha: 0.95,
+              rot: Math.random() * Math.PI,
+              vRot: (Math.random() - 0.5) * 0.18,
+              sway: 0,
+              seed: Math.random() * 6.28,
+              age: 0,
+              life: 580 + Math.random() * 320
+            });
+          }
+          ensureLoop();
+        },
+        treeBurst(cx, cy, w, h) {
+          // Снежинки, осыпающиеся с веток
+          for (let i = 0; i < 12; i++) {
+            const spreadX = (Math.random() - 0.5) * w * 0.95;
+            const spreadY = (Math.random() - 0.5) * h * 0.55;
+            particles.push({
+              x: cx + spreadX,
+              y: cy + spreadY,
+              vx: spreadX * 0.07 + (Math.random() - 0.5) * 1.4,
+              vy: -0.9 - Math.random() * 1.6,
+              gravity: 0.085,
+              drag: 0.97,
+              size: 1.6 + Math.random() * 2.1,
+              shape: "dot",
+              color: i % 3 === 0 ? "#ffffff" : "#e0f2fe",
+              glow: 4,
+              alpha: 0.92,
+              rot: 0,
+              vRot: 0,
+              sway: 0.45,
+              seed: Math.random() * 6.28,
+              age: 0,
+              life: 820 + Math.random() * 480
+            });
+          }
+          // Пара золотых искорок от звезды и гирлянды
+          for (let i = 0; i < 5; i++) {
+            const angle = -Math.PI + Math.random() * Math.PI;
+            const speed = 1.4 + Math.random() * 2.4;
+            particles.push({
+              x: cx + (Math.random() - 0.5) * 18,
+              y: cy - h * 0.25 + (Math.random() - 0.5) * 12,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.6,
+              gravity: 0.06,
+              drag: 0.95,
+              size: 3.4 + Math.random() * 2.4,
+              shape: "star",
+              color: i % 2 === 0 ? "#fde047" : "#fef08a",
+              glow: 7,
+              alpha: 0.95,
+              rot: Math.random() * Math.PI,
+              vRot: (Math.random() - 0.5) * 0.14,
+              sway: 0,
+              seed: 0,
+              age: 0,
+              life: 560 + Math.random() * 260
+            });
+          }
+          ensureLoop();
         }
       };
     })();
@@ -1469,6 +1794,32 @@
       osc.stop(now + 0.05);
     }
 
+    function playTreeChime() {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+
+      const now = ctx.currentTime;
+      const notes = [1174.66, 1567.98, 2093.0]; // лёгкий зимний перезвон
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + idx * 0.045;
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.06, start + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + 0.34);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    }
+
     function playSwipeSound(isRight) {
       if (!soundEnabled) return;
       const ctx = getAudioCtx();
@@ -1583,12 +1934,43 @@
     const navButtons = document.querySelectorAll(".nav-btn");
     const views = document.querySelectorAll(".view");
     const roundToast = document.getElementById("roundToast");
+    const navTree = document.getElementById("navTree");
 
     let deck = shuffleArray(profiles);
     let nextDeck = null;
     let currentIndex = 0;
     let isAnimating = false;
     let roundToastTimer = null;
+    let treeBoostTimer = null;
+
+    // Интерактив с ёлочкой на сугробе
+    if (navTree) {
+      navTree.addEventListener("click", (e) => {
+        e.stopPropagation();
+
+        navTree.classList.remove("shaking");
+        void navTree.offsetWidth;
+        navTree.classList.add("shaking", "boost");
+
+        clearTimeout(treeBoostTimer);
+        treeBoostTimer = setTimeout(() => {
+          navTree.classList.remove("boost");
+        }, 1600);
+
+        const rect = navTree.getBoundingClientRect();
+        fxCtrl.treeBurst(
+          rect.left + rect.width * 0.5,
+          rect.top + rect.height * 0.48,
+          rect.width,
+          rect.height
+        );
+
+        playTreeChime();
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.impactOccurred("light");
+        }
+      });
+    }
 
     function showRoundToast() {
       if (!roundToast) return;
@@ -1765,7 +2147,7 @@
     });
 
     // ==========================================
-    // 8. Бесшовная колода свайпов + перелистывание фото по тапу
+    // 8. Бесшовная колода свайпов + мягкая подгрузка и кроссфейд фото
     // ==========================================
     function updateCounter() {
       if (deck.length === 0) {
@@ -1793,7 +2175,11 @@
       card.className = isNext ? "card next" : "card";
 
       card.innerHTML = `
-        <img class="card-img" src="${photos[0] || ""}" alt="${profile.name}" draggable="false" />
+        <div class="card-media loading">
+          <div class="card-skeleton"></div>
+          <img class="card-img card-img-back" alt="" draggable="false" aria-hidden="true" />
+          <img class="card-img card-img-front" src="${photos[0] || ""}" alt="${profile.name}" draggable="false" />
+        </div>
         <div class="card-overlay"></div>
         ${barsHtml}
         <div class="card-glow like"></div>
@@ -1805,6 +2191,27 @@
           <div class="card-hint">${hintText}</div>
         </div>
       `;
+
+      // Мягкое появление первого фото (без лишнего мигания, если кадр уже в кэше)
+      const mediaEl = card.querySelector(".card-media");
+      const frontImg = card.querySelector(".card-img-front");
+
+      const markLoaded = (instant) => {
+        if (instant) {
+          frontImg.classList.add("no-fade", "visible");
+          requestAnimationFrame(() => frontImg.classList.remove("no-fade"));
+        } else {
+          frontImg.classList.add("visible");
+        }
+        mediaEl.classList.remove("loading");
+      };
+
+      if (frontImg.complete && frontImg.naturalWidth > 0) {
+        markLoaded(true);
+      } else {
+        frontImg.addEventListener("load", () => markLoaded(false), { once: true });
+        frontImg.addEventListener("error", () => mediaEl.classList.remove("loading"), { once: true });
+      }
 
       if (!isNext && hasMultiple) {
         photos.slice(1).forEach((src) => {
@@ -1844,7 +2251,15 @@
       attachSwipeHandlers(activeCard, activeProfile);
     }
 
-    function swipeCard(direction, startDy = 0) {
+    function getLikeButtonCenter() {
+      const rect = btnLike.getBoundingClientRect();
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2
+      };
+    }
+
+    function swipeCard(direction, startDy = 0, burstOrigin = null) {
       if (isAnimating || deck.length === 0) return;
       isAnimating = true;
 
@@ -1871,8 +2286,12 @@
       glowLike.style.opacity = isRight ? 1 : 0;
       glowDislike.style.opacity = isRight ? 0 : 1;
 
-      // Порыв снега в сторону свайпа
+      // Порыв снега в сторону свайпа + салют золотых и зелёных искорок при лайке
       snowCtrl.gust(isRight ? 1 : -1);
+      if (isRight) {
+        const pt = burstOrigin || getLikeButtonCenter();
+        fxCtrl.likeBurst(pt.x, pt.y);
+      }
 
       playSwipeSound(isRight);
       if (tg && tg.HapticFeedback) {
@@ -1913,11 +2332,15 @@
       const dislikeBadge = card.querySelector(".badge-dislike");
       const glowLike = card.querySelector(".card-glow.like");
       const glowDislike = card.querySelector(".card-glow.dislike");
-      const imgEl = card.querySelector(".card-img");
+      const mediaEl = card.querySelector(".card-media");
+      const imgFront = card.querySelector(".card-img-front");
+      const imgBack = card.querySelector(".card-img-back");
       const bars = card.querySelectorAll(".card-photo-bar");
       const photos = getProfilePhotos(profile);
 
       let photoIndex = 0;
+      let photoReqId = 0;
+      let pendingLoaderTimer = null;
       let isDragging = false;
       let startX = 0;
       let startY = 0;
@@ -1930,11 +2353,51 @@
       function switchPhoto(nextIdx) {
         if (nextIdx < 0 || nextIdx >= photos.length || nextIdx === photoIndex) return;
         photoIndex = nextIdx;
-        imgEl.src = photos[photoIndex];
+        const reqId = ++photoReqId;
+        const nextSrc = photos[photoIndex];
+
         bars.forEach((bar, i) => bar.classList.toggle("active", i === photoIndex));
         playClickSound();
         if (tg && tg.HapticFeedback) {
           tg.HapticFeedback.selectionChanged();
+        }
+
+        clearTimeout(pendingLoaderTimer);
+        pendingLoaderTimer = setTimeout(() => {
+          if (reqId === photoReqId) mediaEl.classList.add("loading-next");
+        }, 120);
+
+        const applyCrossfade = () => {
+          if (reqId !== photoReqId) return;
+          clearTimeout(pendingLoaderTimer);
+          mediaEl.classList.remove("loading-next", "loading");
+
+          if (imgFront.classList.contains("visible") && imgFront.src) {
+            imgBack.classList.add("no-fade");
+            imgBack.src = imgFront.src;
+            imgBack.classList.add("visible");
+          }
+
+          imgFront.classList.add("no-fade");
+          imgFront.classList.remove("visible");
+          imgFront.src = nextSrc;
+          void imgFront.offsetWidth;
+          imgFront.classList.remove("no-fade");
+          imgFront.classList.add("visible");
+        };
+
+        const loader = new Image();
+        loader.src = nextSrc;
+        if (loader.complete && loader.naturalWidth > 0) {
+          applyCrossfade();
+        } else {
+          loader.onload = applyCrossfade;
+          loader.onerror = () => {
+            if (reqId === photoReqId) {
+              clearTimeout(pendingLoaderTimer);
+              mediaEl.classList.remove("loading-next", "loading");
+            }
+          };
         }
       }
 
@@ -2001,7 +2464,9 @@
         const threshold = getThreshold();
 
         if (currentX > threshold) {
-          swipeCard("right", currentY);
+          const bx = Math.max(40, Math.min(window.innerWidth - 40, e.clientX));
+          const by = Math.max(80, Math.min(window.innerHeight - 100, e.clientY));
+          swipeCard("right", currentY, { x: bx, y: by });
         } else if (currentX < -threshold) {
           swipeCard("left", currentY);
         } else {
@@ -2027,7 +2492,7 @@
     }
 
     btnDislike.addEventListener("click", () => swipeCard("left"));
-    btnLike.addEventListener("click", () => swipeCard("right"));
+    btnLike.addEventListener("click", () => swipeCard("right", 0, getLikeButtonCenter()));
 
     // Первый запуск
     updateSoundButton();
