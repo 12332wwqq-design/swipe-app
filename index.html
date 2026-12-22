@@ -479,7 +479,11 @@
         0 0 24px rgba(56, 189, 248, 0.08);
       touch-action: none;
       cursor: grab;
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
       will-change: transform, opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       z-index: 2;
     }
 
@@ -487,21 +491,25 @@
       cursor: grabbing;
     }
 
+    .card.leaving {
+      z-index: 3;
+      pointer-events: none;
+    }
+
     .card.next {
       z-index: 1;
-      transform: scale(0.93) translateY(14px);
+      transform: translate3d(0, 14px, 0) scale(0.93);
       opacity: 0.45;
-      filter: brightness(0.75);
       pointer-events: none;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
     }
 
     .card.promoting {
       z-index: 2;
-      transform: scale(1) translateY(0);
+      transform: translate3d(0, 0, 0) scale(1);
       opacity: 1;
-      filter: brightness(1);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, filter 0.35s ease;
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
     }
 
     /* Контейнер фото со скелетоном и плавным кроссфейдом */
@@ -3101,6 +3109,29 @@
       return card;
     }
 
+    function getNextProfileFor(index, activeProfile) {
+      if (index + 1 < deck.length) {
+        return deck[index + 1];
+      }
+      if (profiles.length > 1) {
+        if (!nextDeck) {
+          nextDeck = createShuffledDeckAvoiding(activeProfile);
+        }
+        return nextDeck[0];
+      }
+      return null;
+    }
+
+    function preloadExtraPhotos(profile) {
+      const photos = getProfilePhotos(profile);
+      if (photos.length > 1) {
+        photos.slice(1).forEach((src) => {
+          const img = new Image();
+          img.src = src;
+        });
+      }
+    }
+
     function renderCards() {
       cardStack.querySelectorAll(".card").forEach((el) => el.remove());
       updateCounter();
@@ -3108,16 +3139,7 @@
       if (deck.length === 0) return;
 
       const activeProfile = deck[currentIndex];
-
-      let nextProfile = null;
-      if (currentIndex + 1 < deck.length) {
-        nextProfile = deck[currentIndex + 1];
-      } else if (profiles.length > 1) {
-        if (!nextDeck) {
-          nextDeck = createShuffledDeckAvoiding(activeProfile);
-        }
-        nextProfile = nextDeck[0];
-      }
+      const nextProfile = getNextProfileFor(currentIndex, activeProfile);
 
       if (nextProfile) {
         cardStack.appendChild(createCardElement(nextProfile, true));
@@ -3126,6 +3148,7 @@
       const activeCard = createCardElement(activeProfile, false);
       cardStack.appendChild(activeCard);
       attachSwipeHandlers(activeCard, activeProfile);
+      preloadExtraPhotos(activeProfile);
     }
 
     function getLikeButtonCenter() {
@@ -3140,7 +3163,7 @@
       if (isAnimating || deck.length === 0) return;
       isAnimating = true;
 
-      const activeCard = cardStack.querySelector(".card:not(.next)");
+      const activeCard = cardStack.querySelector(".card:not(.next):not(.leaving)");
       const nextCard = cardStack.querySelector(".card.next");
       const currentProfile = deck[currentIndex];
 
@@ -3174,7 +3197,8 @@
         tg.HapticFeedback.impactOccurred(isRight ? "medium" : "light");
       }
 
-      activeCard.style.transition = "transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.36s ease-out";
+      activeCard.classList.add("leaving");
+      activeCard.style.transition = "transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease-out";
       activeCard.style.transform = `translate3d(${flyX}px, ${startDy + 36}px, 0) rotate(${flyRotate}deg)`;
       activeCard.style.opacity = "0";
 
@@ -3189,6 +3213,9 @@
       }
 
       setTimeout(() => {
+        // Удаляем только улетевшую карточку — поднявшаяся остаётся в DOM без перерисовки
+        activeCard.remove();
+
         currentIndex += 1;
 
         if (currentIndex >= deck.length) {
@@ -3198,8 +3225,26 @@
           showRoundToast();
         }
 
+        updateCounter();
+
+        const newActiveProfile = deck[currentIndex];
+        const newNextProfile = getNextProfileFor(currentIndex, newActiveProfile);
+
+        if (nextCard) {
+          nextCard.classList.remove("promoting");
+          attachSwipeHandlers(nextCard, newActiveProfile);
+          preloadExtraPhotos(newActiveProfile);
+
+          // Подкладываем следующую карточку снизу, не трогая текущую верхнюю
+          if (newNextProfile) {
+            const upcomingCard = createCardElement(newNextProfile, true);
+            cardStack.insertBefore(upcomingCard, nextCard);
+          }
+        } else {
+          renderCards();
+        }
+
         isAnimating = false;
-        renderCards();
       }, 340);
     }
 
