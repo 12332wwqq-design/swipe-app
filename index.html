@@ -6,7 +6,7 @@
   <title>Swipe Mini App — New Year</title>
   <!-- Подключение Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- Подключение Firebase для онлайн-топа и счётчика онлайна -->
+  <!-- Подключение Firebase для онлайн-топа, счётчика онлайна и предложки -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
@@ -74,7 +74,7 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      z-index: 30;
+      z-index: 130;
     }
 
     /* ==================== ЗАГРУЗОЧНЫЙ ЭКРАН (2 СЕКУНДЫ) ==================== */
@@ -184,13 +184,13 @@
       100% { width: 100%; }
     }
 
-    /* ==================== ВСПЛЫВАЮЩАЯ ПЛАШКА «НОВЫЙ КРУГ» ==================== */
+    /* ==================== ВСПЛЫВАЮЩАЯ ПЛАШКА (ТОСТ) ==================== */
     .round-toast {
       position: fixed;
       top: 66px;
       left: 50%;
       transform: translateX(-50%) translateY(-14px) scale(0.95);
-      z-index: 40;
+      z-index: 140;
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -200,7 +200,7 @@
       font-weight: 700;
       letter-spacing: 0.1px;
       color: #fef08a;
-      background: rgba(15, 22, 39, 0.92);
+      background: rgba(15, 22, 39, 0.94);
       border: 1px solid rgba(250, 204, 21, 0.42);
       box-shadow:
         0 10px 28px rgba(0, 0, 0, 0.55),
@@ -323,7 +323,7 @@
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
     }
 
     .brand {
@@ -347,6 +347,7 @@
       color: #fde047;
       font-size: 13px;
       box-shadow: 0 0 12px rgba(250, 204, 21, 0.25);
+      cursor: pointer;
     }
 
     .counter {
@@ -389,8 +390,9 @@
       50% { opacity: 0.45; transform: scale(0.8); }
     }
 
-    /* Кнопка звука в шапке */
-    .btn-sound {
+    /* Кнопки-иконки в шапке (звук и предложка +) */
+    .btn-sound,
+    .btn-suggest {
       width: 32px;
       height: 32px;
       border-radius: 50%;
@@ -402,10 +404,18 @@
       justify-content: center;
       cursor: pointer;
       backdrop-filter: blur(10px);
-      transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+      transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
 
-    .btn-sound:active {
+    .btn-suggest {
+      color: #fde047;
+      background: rgba(250, 204, 21, 0.12);
+      border-color: rgba(250, 204, 21, 0.34);
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.16);
+    }
+
+    .btn-sound:active,
+    .btn-suggest:active {
       transform: scale(0.9);
     }
 
@@ -414,12 +424,13 @@
       background: rgba(255, 255, 255, 0.03);
     }
 
-    .btn-sound svg {
+    .btn-sound svg,
+    .btn-suggest svg {
       width: 16px;
       height: 16px;
       stroke: currentColor;
       fill: none;
-      stroke-width: 2;
+      stroke-width: 2.2;
       stroke-linecap: round;
       stroke-linejoin: round;
     }
@@ -787,6 +798,50 @@
       border-color: var(--border-gold);
     }
 
+    /* Карточка-приглашение в предложку внизу списка Топа */
+    .suggest-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.12), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(250, 204, 21, 0.3);
+      color: var(--text);
+      text-align: left;
+      width: 100%;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .suggest-banner:active {
+      transform: scale(0.98);
+    }
+
+    .suggest-banner-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fef08a;
+    }
+
+    .suggest-banner-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .suggest-banner-btn {
+      flex-shrink: 0;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(250, 204, 21, 0.2);
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      color: #fde047;
+    }
+
     .list-avatar {
       width: 54px;
       height: 54px;
@@ -922,7 +977,7 @@
       height: 62px;
       pointer-events: auto;
       cursor: pointer;
-      z-index: 2; /* ствол уходит чуть за сугроб */
+      z-index: 2;
       overflow: visible;
       transform-origin: 50% 90%;
       filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
@@ -1058,6 +1113,369 @@
     .nav-badge.visible {
       display: flex;
     }
+
+    /* ==================== МОДАЛКИ: ПРЕДЛОЖКА И АДМИН-ВХОДЯЩИЕ ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(3, 6, 14, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 416px;
+      max-height: 86dvh;
+      overflow-y: auto;
+      scrollbar-width: none;
+      border-radius: 26px;
+      background: rgba(13, 20, 36, 0.96);
+      border: 1px solid rgba(250, 204, 21, 0.26);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.75),
+        0 0 28px rgba(56, 189, 248, 0.1);
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transform: translateY(28px) scale(0.98);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-sheet::-webkit-scrollbar {
+      display: none;
+    }
+
+    .modal-backdrop.open .modal-sheet {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .modal-close:active {
+      transform: scale(0.9);
+    }
+
+    .modal-desc {
+      font-size: 13px;
+      line-height: 1.4;
+      color: var(--muted);
+      margin-top: -4px;
+    }
+
+    .suggest-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      padding-left: 2px;
+    }
+
+    .field-input {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(6, 9, 19, 0.72);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      padding: 11px 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field-input::placeholder {
+      color: #64748b;
+    }
+
+    .field-input:focus {
+      border-color: rgba(250, 204, 21, 0.55);
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.12);
+    }
+
+    .photo-picker {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px dashed rgba(186, 230, 253, 0.28);
+      background: rgba(186, 230, 253, 0.04);
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .photo-picker:active {
+      background: rgba(250, 204, 21, 0.08);
+      border-color: rgba(250, 204, 21, 0.45);
+    }
+
+    .photo-picker input[type="file"] {
+      display: none;
+    }
+
+    .photo-picker-thumb {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(250, 204, 21, 0.4);
+      display: none;
+      flex-shrink: 0;
+    }
+
+    .photo-picker-thumb.visible {
+      display: block;
+    }
+
+    .photo-picker-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .photo-picker-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .photo-picker-sub {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .photo-remove-btn {
+      display: none;
+      border: none;
+      background: rgba(225, 29, 72, 0.2);
+      color: #fda4af;
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .photo-remove-btn.visible {
+      display: inline-block;
+    }
+
+    .form-error {
+      font-size: 12px;
+      color: #fb7185;
+      min-height: 16px;
+      padding-left: 2px;
+      display: none;
+    }
+
+    .form-error.visible {
+      display: block;
+    }
+
+    .btn-submit {
+      width: 100%;
+      border: none;
+      border-radius: 15px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      box-shadow: 0 10px 26px rgba(250, 204, 21, 0.28);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+
+    .btn-submit:active {
+      transform: scale(0.97);
+    }
+
+    .btn-submit:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Входящие предложки (админка) */
+    .admin-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 60dvh;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .admin-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .admin-item {
+      border-radius: 16px;
+      background: rgba(6, 9, 19, 0.72);
+      border: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .admin-item-top {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .admin-photo {
+      width: 58px;
+      height: 58px;
+      border-radius: 12px;
+      object-fit: cover;
+      flex-shrink: 0;
+      border: 1px solid rgba(186, 230, 253, 0.25);
+    }
+
+    .admin-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .admin-name {
+      font-size: 15px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .admin-link {
+      font-size: 12px;
+      color: #38bdf8;
+      word-break: break-all;
+      text-decoration: none;
+    }
+
+    .admin-note {
+      font-size: 12px;
+      color: #cbd5e1;
+      word-break: break-word;
+    }
+
+    .admin-from {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .admin-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .admin-btn {
+      flex: 1;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: rgba(186, 230, 253, 0.08);
+      color: var(--text);
+    }
+
+    .admin-btn:active {
+      transform: scale(0.96);
+    }
+
+    .admin-btn.copy {
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.32);
+      background: rgba(250, 204, 21, 0.12);
+    }
+
+    .admin-btn.del {
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.3);
+      background: rgba(225, 29, 72, 0.15);
+    }
+
+    .admin-id-pill {
+      font-size: 11px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      align-self: flex-start;
+      user-select: text;
+      -webkit-user-select: text;
+    }
   </style>
 </head>
 <body>
@@ -1082,10 +1500,10 @@
     </div>
   </div>
 
-  <!-- Всплывающая плашка «Новый круг» -->
+  <!-- Всплывающая плашка (Новый круг / Предложка отправлена) -->
   <div class="round-toast" id="roundToast" role="status" aria-live="polite">
-    <span>❄️</span>
-    <span>Новый круг</span>
+    <span id="roundToastIcon">❄️</span>
+    <span id="roundToastText">Новый круг</span>
   </div>
 
   <!-- Снегопад на фоне -->
@@ -1113,7 +1531,7 @@
     <section class="view active" id="viewSwipe">
       <div class="topbar">
         <div class="brand">
-          <span class="brand-icon">❄️</span>
+          <span class="brand-icon" id="secretAdminTrigger" title="Анкеты">❄️</span>
           <span>Анкеты</span>
         </div>
         <div class="topbar-right">
@@ -1121,8 +1539,14 @@
             <span class="online-dot"></span>
             <span id="onlineCount">1</span>
           </div>
+          <button class="btn-suggest" id="btnOpenSuggest" aria-label="Предложить анкету" title="Кого добавить?">
+            <svg viewBox="0 0 24 24">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
           <button class="btn-sound" id="btnSound" aria-label="Включить или выключить звук" title="Звук"></button>
-          <div class="counter" id="counter">1 / 18</div>
+          <div class="counter" id="counter">1 / 20</div>
         </div>
       </div>
 
@@ -1283,11 +1707,81 @@
     </nav>
   </div>
 
+  <!-- ==================== МОДАЛКА: ПРЕДЛОЖКА АНКЕТ ==================== -->
+  <div class="modal-backdrop" id="suggestModal" role="dialog" aria-modal="true" aria-labelledby="suggestTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="suggestTitle">
+          <span>✨</span>
+          <span>Кого добавить?</span>
+        </div>
+        <button class="modal-close" type="button" id="btnCloseSuggest" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="modal-desc">
+        Скинь ник, ссылку или фото — посмотрим и добавим в ближайшем обновлении.
+      </div>
+
+      <form class="suggest-form" id="suggestForm" novalidate>
+        <div class="field">
+          <label class="field-label" for="suggestName">Имя или ник *</label>
+          <input class="field-input" id="suggestName" type="text" maxlength="60" placeholder="Например: Hannahowo или @ник" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="suggestLink">Ссылка (Telegram / соцсеть)</label>
+          <input class="field-input" id="suggestLink" type="text" maxlength="200" placeholder="https://t.me/... (необязательно)" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <span class="field-label">Фото (необязательно)</span>
+          <label class="photo-picker" id="photoPicker">
+            <input type="file" id="suggestPhoto" accept="image/*" />
+            <div class="photo-picker-icon" id="photoPickerIcon">🖼️</div>
+            <img class="photo-picker-thumb" id="photoPreview" alt="Превью" />
+            <div class="photo-picker-text">
+              <span id="photoPickerLabel">Прикрепить фото</span>
+              <span class="photo-picker-sub" id="photoPickerSub">Сожмётся автоматически</span>
+            </div>
+            <button type="button" class="photo-remove-btn" id="btnRemovePhoto">Убрать</button>
+          </label>
+        </div>
+
+        <div class="field">
+          <label class="field-label" for="suggestNote">Комментарий</label>
+          <input class="field-input" id="suggestNote" type="text" maxlength="140" placeholder="Любая пометка (необязательно)" autocomplete="off" />
+        </div>
+
+        <div class="form-error" id="suggestError"></div>
+
+        <button class="btn-submit" type="submit" id="btnSubmitSuggest">Отправить в предложку</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== МОДАЛКА: ВХОДЯЩИЕ ПРЕДЛОЖКИ (ДЛЯ АДМИНА) ==================== -->
+  <div class="modal-backdrop" id="adminModal" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title" id="adminTitle">
+          <span>📬</span>
+          <span>Предложки (<span id="adminCount">0</span>)</span>
+        </div>
+        <button class="modal-close" type="button" id="btnCloseAdmin" aria-label="Закрыть">✕</button>
+      </div>
+      <div class="admin-id-pill" id="adminMyId">Твой TG ID: —</div>
+      <div class="admin-list" id="adminList"></div>
+    </div>
+  </div>
+
   <script>
     // ==========================================
-    // 0. НАСТРОЙКА ОНЛАЙН-БАЗЫ (Firebase)
+    // 0. НАСТРОЙКА ОНЛАЙН-БАЗЫ (Firebase) И АДМИНОВ
     // ==========================================
     const FIREBASE_DB_URL = "https://swipe-app-84cd3-default-rtdb.europe-west1.firebasedatabase.app/";
+
+    // Укажи сюда свой числовой Telegram ID (например: [123456789]), чтобы скрытую админку
+    // (5 быстрых тапов по ❄️ в шапке) мог открыть только ты. Пока пусто — открывается у любого.
+    const ADMIN_TG_IDS = [];
 
     // ==========================================
     // 1. Инициализация Telegram WebApp
@@ -1303,7 +1797,7 @@
     }
 
     // ==========================================
-    // 1.5 Загрузочный экран (2 секунды) + Живой снегопад + Слой эффектов (искорки / снег с ёлки)
+    // 1.5 Загрузочный экран (2 секунды) + Живой снегопад + Слой эффектов
     // ==========================================
     const splashScreen = document.getElementById("splashScreen");
     if (splashScreen) {
@@ -1591,7 +2085,6 @@
           ensureLoop();
         },
         treeBurst(cx, cy, w, h) {
-          // Снежинки, осыпающиеся с веток
           for (let i = 0; i < 12; i++) {
             const spreadX = (Math.random() - 0.5) * w * 0.95;
             const spreadY = (Math.random() - 0.5) * h * 0.55;
@@ -1615,7 +2108,6 @@
               life: 820 + Math.random() * 480
             });
           }
-          // Пара золотых искорок от звезды и гирлянды
           for (let i = 0; i < 5; i++) {
             const angle = -Math.PI + Math.random() * Math.PI;
             const speed = 1.4 + Math.random() * 2.4;
@@ -1667,8 +2159,7 @@
       { id: "17", name: "sinemaddelen", photos: ["images/17.jpg", "images/17_2.jpg"], link: "https://t.me/ghfghsdhrj3" },
       { id: "18", name: "cmiiu", photos: ["images/18.jpg", "images/18_2.jpg"], link: "https://t.me/qewfdsvgcx" },
       { id: "19", name: "summerxirisovwvor", photos: ["images/19.jpg", "images/19_2.jpg"], link: "https://t.me/+wBXIr8C8fBgxMTRi" },
-       { id: "20", name: "cotatis", photos: ["images/20.jpg", "images/20_2.jpg"], link: "https://t.me/+3BWMUM1qiQ1iZTgy" }
-      
+      { id: "20", name: "cotatis", photos: ["images/20.jpg", "images/20_2.jpg"], link: "https://t.me/+3BWMUM1qiQ1iZTgy" }
     ];
 
     function getProfilePhotos(profile) {
@@ -1682,12 +2173,22 @@
       return getProfilePhotos(profile)[0] || "";
     }
 
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
     // ==========================================
     // 3. Сохранение и загрузка данных (localStorage + Firebase)
     // ==========================================
     const STORAGE_HISTORY_KEY = "tma_likes_history_v1";
     const STORAGE_COUNTS_KEY = "tma_likes_counts_v1";
     const STORAGE_SOUND_KEY = "tma_sound_enabled_v1";
+    const STORAGE_SUGGEST_TS_KEY = "tma_last_suggest_ts_v1";
 
     function loadJSON(key, fallback) {
       try {
@@ -1803,7 +2304,7 @@
       if (!ctx) return;
 
       const now = ctx.currentTime;
-      const notes = [1174.66, 1567.98, 2093.0]; // лёгкий зимний перезвон
+      const notes = [1174.66, 1567.98, 2093.0];
       notes.forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -1937,6 +2438,8 @@
     const navButtons = document.querySelectorAll(".nav-btn");
     const views = document.querySelectorAll(".view");
     const roundToast = document.getElementById("roundToast");
+    const roundToastIcon = document.getElementById("roundToastIcon");
+    const roundToastText = document.getElementById("roundToastText");
     const navTree = document.getElementById("navTree");
 
     let deck = shuffleArray(profiles);
@@ -1945,6 +2448,21 @@
     let isAnimating = false;
     let roundToastTimer = null;
     let treeBoostTimer = null;
+
+    function showToast(icon, text, duration = 1500) {
+      if (!roundToast) return;
+      if (roundToastIcon) roundToastIcon.textContent = icon;
+      if (roundToastText) roundToastText.textContent = text;
+      clearTimeout(roundToastTimer);
+      roundToast.classList.add("visible");
+      roundToastTimer = setTimeout(() => {
+        roundToast.classList.remove("visible");
+      }, duration);
+    }
+
+    function showRoundToast() {
+      showToast("❄️", "Новый круг", 1500);
+    }
 
     // Интерактив с ёлочкой на сугробе
     if (navTree) {
@@ -1975,15 +2493,6 @@
       });
     }
 
-    function showRoundToast() {
-      if (!roundToast) return;
-      clearTimeout(roundToastTimer);
-      roundToast.classList.add("visible");
-      roundToastTimer = setTimeout(() => {
-        roundToast.classList.remove("visible");
-      }, 1500);
-    }
-
     function openProfileLink(url) {
       if (!url) return;
       let cleanUrl = url.trim();
@@ -1994,6 +2503,8 @@
         cleanUrl = "https://" + cleanUrl;
       } else if (cleanUrl.startsWith("http://t.me/")) {
         cleanUrl = cleanUrl.replace("http://", "https://");
+      } else if (!/^https?:\/\//i.test(cleanUrl)) {
+        cleanUrl = "https://" + cleanUrl;
       }
 
       const isTgLink =
@@ -2059,6 +2570,357 @@
     }
 
     // ==========================================
+    // 5.5 Предложка анкет («Кого добавить?») + Скрытая админка (5 тапов по ❄️)
+    // ==========================================
+    const suggestModal = document.getElementById("suggestModal");
+    const btnOpenSuggest = document.getElementById("btnOpenSuggest");
+    const btnCloseSuggest = document.getElementById("btnCloseSuggest");
+    const suggestForm = document.getElementById("suggestForm");
+    const suggestName = document.getElementById("suggestName");
+    const suggestLink = document.getElementById("suggestLink");
+    const suggestNote = document.getElementById("suggestNote");
+    const suggestPhoto = document.getElementById("suggestPhoto");
+    const photoPreview = document.getElementById("photoPreview");
+    const photoPickerIcon = document.getElementById("photoPickerIcon");
+    const photoPickerLabel = document.getElementById("photoPickerLabel");
+    const photoPickerSub = document.getElementById("photoPickerSub");
+    const btnRemovePhoto = document.getElementById("btnRemovePhoto");
+    const suggestError = document.getElementById("suggestError");
+    const btnSubmitSuggest = document.getElementById("btnSubmitSuggest");
+
+    const adminModal = document.getElementById("adminModal");
+    const btnCloseAdmin = document.getElementById("btnCloseAdmin");
+    const adminList = document.getElementById("adminList");
+    const adminCount = document.getElementById("adminCount");
+    const adminMyId = document.getElementById("adminMyId");
+    const secretAdminTrigger = document.getElementById("secretAdminTrigger");
+
+    let compressedPhotoData = "";
+    let adminUnsubscribe = null;
+
+    function showSuggestError(msg) {
+      if (!msg) {
+        suggestError.textContent = "";
+        suggestError.classList.remove("visible");
+      } else {
+        suggestError.textContent = msg;
+        suggestError.classList.add("visible");
+      }
+    }
+
+    function clearSelectedPhoto() {
+      compressedPhotoData = "";
+      suggestPhoto.value = "";
+      photoPreview.src = "";
+      photoPreview.classList.remove("visible");
+      photoPickerIcon.style.display = "flex";
+      photoPickerLabel.textContent = "Прикрепить фото";
+      photoPickerSub.textContent = "Сожмётся автоматически";
+      btnRemovePhoto.classList.remove("visible");
+    }
+
+    function openSuggestModal() {
+      showSuggestError("");
+      suggestModal.classList.add("open");
+      playClickSound();
+      if (tg && tg.HapticFeedback) {
+        tg.HapticFeedback.selectionChanged();
+      }
+    }
+
+    function closeSuggestModal() {
+      suggestModal.classList.remove("open");
+    }
+
+    btnOpenSuggest.addEventListener("click", openSuggestModal);
+    btnCloseSuggest.addEventListener("click", () => {
+      playClickSound();
+      closeSuggestModal();
+    });
+
+    suggestModal.addEventListener("click", (e) => {
+      if (e.target === suggestModal) closeSuggestModal();
+    });
+
+    btnRemovePhoto.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      playClickSound();
+      clearSelectedPhoto();
+    });
+
+    // Сжатие выбранного фото до компактного превью для Firebase
+    function compressImageFile(file, maxSide = 420, quality = 0.68) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("read_error"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("img_error"));
+          img.onload = () => {
+            const ratio = Math.min(1, maxSide / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * ratio));
+            const h = Math.max(1, Math.round(img.height * ratio));
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            const cctx = c.getContext("2d");
+            cctx.drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    suggestPhoto.addEventListener("change", async () => {
+      const file = suggestPhoto.files && suggestPhoto.files[0];
+      if (!file) return;
+      showSuggestError("");
+      photoPickerLabel.textContent = "Сжимаем фото...";
+      photoPickerSub.textContent = "Секунду...";
+      try {
+        compressedPhotoData = await compressImageFile(file);
+        photoPreview.src = compressedPhotoData;
+        photoPreview.classList.add("visible");
+        photoPickerIcon.style.display = "none";
+        photoPickerLabel.textContent = "Фото прикреплено";
+        photoPickerSub.textContent = "Нажми, чтобы заменить";
+        btnRemovePhoto.classList.add("visible");
+      } catch (err) {
+        clearSelectedPhoto();
+        showSuggestError("Не удалось обработать фото. Попробуй другое.");
+      }
+    });
+
+    suggestForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showSuggestError("");
+
+      const name = suggestName.value.trim();
+      const link = suggestLink.value.trim();
+      const note = suggestNote.value.trim();
+
+      if (!name) {
+        showSuggestError("Напиши хотя бы имя или ник.");
+        suggestName.focus();
+        return;
+      }
+
+      const lastTs = Number(loadJSON(STORAGE_SUGGEST_TS_KEY, 0)) || 0;
+      const waitSec = Math.ceil((20000 - (Date.now() - lastTs)) / 1000);
+      if (waitSec > 0) {
+        showSuggestError(`Подожди ещё ${waitSec} сек. перед следующей заявкой.`);
+        return;
+      }
+
+      if (!db) {
+        showSuggestError("Нет соединения с базой. Попробуй чуть позже.");
+        return;
+      }
+
+      const tgUser = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) || null;
+      const payload = {
+        name,
+        link,
+        note,
+        photo: compressedPhotoData || "",
+        time: Date.now(),
+        from: tgUser
+          ? {
+              id: tgUser.id || 0,
+              username: tgUser.username || "",
+              first_name: tgUser.first_name || ""
+            }
+          : null
+      };
+
+      btnSubmitSuggest.disabled = true;
+      btnSubmitSuggest.textContent = "Отправляем...";
+
+      try {
+        await db.ref("suggestions").push(payload);
+        saveJSON(STORAGE_SUGGEST_TS_KEY, Date.now());
+
+        suggestName.value = "";
+        suggestLink.value = "";
+        suggestNote.value = "";
+        clearSelectedPhoto();
+        closeSuggestModal();
+
+        playTreeChime();
+        fxCtrl.likeBurst(window.innerWidth / 2, window.innerHeight * 0.45);
+        showToast("🎁", "Заявка отправлена!", 2200);
+        if (tg && tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred("success");
+        }
+      } catch (err) {
+        console.warn("Suggestion push error:", err);
+        showSuggestError("Ошибка отправки. Проверь права записи в Firebase.");
+      } finally {
+        btnSubmitSuggest.disabled = false;
+        btnSubmitSuggest.textContent = "Отправить в предложку";
+      }
+    });
+
+    // Скрытое окно «Входящие предложки» — 5 быстрых тапов по ❄️ в шапке
+    let secretTaps = 0;
+    let secretTapTimer = null;
+
+    if (secretAdminTrigger) {
+      secretAdminTrigger.addEventListener("click", () => {
+        secretTaps += 1;
+        clearTimeout(secretTapTimer);
+        secretTapTimer = setTimeout(() => {
+          secretTaps = 0;
+        }, 1200);
+
+        if (secretTaps >= 5) {
+          secretTaps = 0;
+          const myId = tg && tg.initDataUnsafe && tg.initDataUnsafe.user
+            ? tg.initDataUnsafe.user.id
+            : null;
+          if (ADMIN_TG_IDS.length > 0 && (!myId || !ADMIN_TG_IDS.includes(myId))) {
+            return;
+          }
+          openAdminModal(myId);
+        }
+      });
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast("📋", "Скопировано в буфер", 1500),
+          () => showToast("ℹ️", "Не удалось скопировать", 1500)
+        );
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("📋", "Скопировано в буфер", 1500);
+        } catch (e) {}
+        ta.remove();
+      }
+    }
+
+    function openAdminModal(myId) {
+      playClickSound();
+      adminMyId.textContent = myId ? `Твой TG ID: ${myId}` : "Твой TG ID: (открыто в браузере)";
+      adminModal.classList.add("open");
+
+      if (!db) {
+        adminList.innerHTML = `<div class="empty-list">Firebase не подключён</div>`;
+        return;
+      }
+
+      const ref = db.ref("suggestions");
+      const handler = (snap) => {
+        const val = snap.val();
+        const entries = val
+          ? Object.entries(val).map(([key, item]) => ({ key, ...item }))
+          : [];
+        entries.sort((a, b) => (b.time || 0) - (a.time || 0));
+
+        adminCount.textContent = String(entries.length);
+        adminList.innerHTML = "";
+
+        if (entries.length === 0) {
+          adminList.innerHTML = `
+            <div class="empty-list">
+              <div style="font-size: 28px;">📭</div>
+              <div>Пока нет новых предложек</div>
+            </div>
+          `;
+          return;
+        }
+
+        entries.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "admin-item";
+
+          const fromParts = [];
+          if (item.from && item.from.first_name) fromParts.push(item.from.first_name);
+          if (item.from && item.from.username) fromParts.push("@" + item.from.username);
+          const fromStr = fromParts.length ? fromParts.join(" • ") : "Аноним";
+          const timeStr = item.time ? formatTime(item.time) : "";
+
+          const photoHtml = item.photo
+            ? `<img class="admin-photo" src="${escapeHtml(item.photo)}" alt="" />`
+            : "";
+          const linkHtml = item.link
+            ? `<a href="#" class="admin-link" data-open-link="1">${escapeHtml(item.link)}</a>`
+            : "";
+          const noteHtml = item.note
+            ? `<div class="admin-note">${escapeHtml(item.note)}</div>`
+            : "";
+
+          card.innerHTML = `
+            <div class="admin-item-top">
+              ${photoHtml}
+              <div class="admin-meta">
+                <div class="admin-name">${escapeHtml(item.name)}</div>
+                ${linkHtml}
+                ${noteHtml}
+                <div class="admin-from">От: ${escapeHtml(fromStr)}${timeStr ? " • " + timeStr : ""}</div>
+              </div>
+            </div>
+            <div class="admin-actions">
+              <button type="button" class="admin-btn copy">Копировать JSON</button>
+              <button type="button" class="admin-btn del">Удалить</button>
+            </div>
+          `;
+
+          const linkEl = card.querySelector("[data-open-link]");
+          if (linkEl) {
+            linkEl.addEventListener("click", (e) => {
+              e.preventDefault();
+              openProfileLink(item.link);
+            });
+          }
+
+          card.querySelector(".admin-btn.copy").addEventListener("click", () => {
+            playClickSound();
+            const nextId = profiles.length + 1;
+            const snippet = `{ id: "${nextId}", name: ${JSON.stringify(item.name || "")}, photos: ["images/${nextId}.jpg", "images/${nextId}_2.jpg"], link: ${JSON.stringify(item.link || "")} },`;
+            copyText(snippet);
+          });
+
+          card.querySelector(".admin-btn.del").addEventListener("click", () => {
+            playClickSound();
+            db.ref("suggestions/" + item.key).remove();
+          });
+
+          adminList.appendChild(card);
+        });
+      };
+
+      ref.on("value", handler);
+      adminUnsubscribe = () => ref.off("value", handler);
+    }
+
+    function closeAdminModal() {
+      adminModal.classList.remove("open");
+      if (adminUnsubscribe) {
+        adminUnsubscribe();
+        adminUnsubscribe = null;
+      }
+    }
+
+    btnCloseAdmin.addEventListener("click", () => {
+      playClickSound();
+      closeAdminModal();
+    });
+
+    adminModal.addEventListener("click", (e) => {
+      if (e.target === adminModal) closeAdminModal();
+    });
+
+    // ==========================================
     // 6. Отрисовка раздела «История лайков»
     // ==========================================
     function renderLikesTab() {
@@ -2081,9 +2943,9 @@
         card.className = "list-card";
 
         card.innerHTML = `
-          <img class="list-avatar" src="${item.photo}" alt="${item.name}" />
+          <img class="list-avatar" src="${item.photo}" alt="${escapeHtml(item.name)}" />
           <div class="list-meta">
-            <div class="list-name">${item.name}</div>
+            <div class="list-name">${escapeHtml(item.name)}</div>
             <div class="list-sub">Лайк: ${formatTime(item.time)}</div>
           </div>
           <div class="list-pill">Открыть</div>
@@ -2124,9 +2986,9 @@
 
         card.innerHTML = `
           <div class="rank-badge ${rankClass}">${placeLabel}</div>
-          <img class="list-avatar" src="${getMainPhoto(item)}" alt="${item.name}" />
+          <img class="list-avatar" src="${getMainPhoto(item)}" alt="${escapeHtml(item.name)}" />
           <div class="list-meta">
-            <div class="list-name">${item.name}</div>
+            <div class="list-name">${escapeHtml(item.name)}</div>
             <div class="list-sub">Нажмите, чтобы открыть профиль</div>
           </div>
           <div class="list-pill">♥ ${item.likes}</div>
@@ -2138,6 +3000,20 @@
         });
         topList.appendChild(card);
       });
+
+      // Баннер предложки в конце топа
+      const banner = document.createElement("button");
+      banner.type = "button";
+      banner.className = "suggest-banner";
+      banner.innerHTML = `
+        <div>
+          <div class="suggest-banner-title">✨ Кого не хватает в списке?</div>
+          <div class="suggest-banner-sub">Предложи анкету — добавим в базу</div>
+        </div>
+        <div class="suggest-banner-btn">+ Предложить</div>
+      `;
+      banner.addEventListener("click", openSuggestModal);
+      topList.appendChild(banner);
     }
 
     btnClearHistory.addEventListener("click", () => {
@@ -2181,7 +3057,7 @@
         <div class="card-media loading">
           <div class="card-skeleton"></div>
           <img class="card-img card-img-back" alt="" draggable="false" aria-hidden="true" />
-          <img class="card-img card-img-front" src="${photos[0] || ""}" alt="${profile.name}" draggable="false" />
+          <img class="card-img card-img-front" src="${photos[0] || ""}" alt="${escapeHtml(profile.name)}" draggable="false" />
         </div>
         <div class="card-overlay"></div>
         ${barsHtml}
@@ -2190,12 +3066,11 @@
         <div class="badge badge-like">LIKE</div>
         <div class="badge badge-dislike">NOPE</div>
         <div class="card-info">
-          <div class="card-name">${profile.name}</div>
+          <div class="card-name">${escapeHtml(profile.name)}</div>
           <div class="card-hint">${hintText}</div>
         </div>
       `;
 
-      // Мягкое появление первого фото (без лишнего мигания, если кадр уже в кэше)
       const mediaEl = card.querySelector(".card-media");
       const frontImg = card.querySelector(".card-img-front");
 
@@ -2234,7 +3109,6 @@
 
       const activeProfile = deck[currentIndex];
 
-      // Определяем следующую карточку: на последней сразу подкладываем первую из нового круга
       let nextProfile = null;
       if (currentIndex + 1 < deck.length) {
         nextProfile = deck[currentIndex + 1];
@@ -2289,7 +3163,6 @@
       glowLike.style.opacity = isRight ? 1 : 0;
       glowDislike.style.opacity = isRight ? 0 : 1;
 
-      // Порыв снега в сторону свайпа + салют золотых и зелёных искорок при лайке
       snowCtrl.gust(isRight ? 1 : -1);
       if (isRight) {
         const pt = burstOrigin || getLikeButtonCenter();
